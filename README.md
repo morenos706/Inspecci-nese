@@ -8,6 +8,7 @@ evidencias, QR, indicadores y reportes.
 - **Instalación en el servidor de la empresa (guía para TI): [`docs/INSTALACION.md`](docs/INSTALACION.md)**
 - Pruebas locales, publicación en la nube y puesta en marcha: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md)
 - Arquitectura, modelo de datos, permisos y roadmap: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Base de datos relacional: diagrama entidad-relación y tablas: [`docs/MODELO-DATOS.md`](docs/MODELO-DATOS.md)
 - Stack: Next.js 16 · React 19 · TypeScript · Tailwind 4 · Prisma 7 · PostgreSQL 16 · Zod 4 · Vitest
 
 ## Estado
