@@ -24,7 +24,8 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default("Inspecciones <no-reply@inspecciones.local>"),
 
   // local: disco / volumen del servidor (una instancia) · s3: AWS S3 / Cloudflare R2 / otro S3-compatible
-  STORAGE_DRIVER: z.enum(["s3", "local"]).default("local"),
+  // vercel-blob: Vercel Blob privado (despliegue en Vercel; requiere BLOB_READ_WRITE_TOKEN)
+  STORAGE_DRIVER: z.enum(["s3", "local", "vercel-blob"]).default("local"),
   LOCAL_STORAGE_DIR: z.string().default(".storage"),
   S3_ENDPOINT: z.string().optional().default(""),
   S3_REGION: z.string().default("us-east-1"),

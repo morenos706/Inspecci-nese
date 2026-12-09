@@ -23,3 +23,9 @@ export async function POST(request: Request) {
   const result = await runScheduledJobs();
   return NextResponse.json({ ok: true, ...result });
 }
+
+/** Vercel Cron llama con GET y envía "Authorization: Bearer <CRON_SECRET>" (vercel.json). */
+export const GET = POST;
+
+// En Vercel la función puede durar hasta 60 s (vencimientos + recordatorios + correos).
+export const maxDuration = 60;

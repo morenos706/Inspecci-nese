@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { env } from "@/lib/env";
@@ -54,7 +55,29 @@ export async function notify(input: NotifyInput, tx: Tx = db): Promise<number> {
     });
     created++;
   }
+  if (created > 0) scheduleEmailDispatch();
   return created;
+}
+
+/**
+ * Sin programador interno (p. ej. en Vercel, donde no hay procesos
+ * permanentes), los correos pendientes se envían al terminar la solicitud que
+ * creó la notificación. Fuera de una solicitud (cron, scripts) no hace nada:
+ * allí el propio job envía los correos.
+ */
+function scheduleEmailDispatch() {
+  if (process.env.INTERNAL_SCHEDULER !== "false") return;
+  try {
+    after(async () => {
+      try {
+        await dispatchPendingEmails();
+      } catch (error) {
+        console.error("[mail] Error enviando correos pendientes:", error);
+      }
+    });
+  } catch {
+    // after() solo existe dentro de una solicitud.
+  }
 }
 
 /**
