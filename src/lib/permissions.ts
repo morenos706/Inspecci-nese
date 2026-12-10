@@ -61,6 +61,14 @@ export const PERMISSIONS = {
   // Evidencias
   "evidences.upload": { module: "Evidencias", description: "Cargar fotografías y documentos" },
 
+  // Brigada · personas (ficha única que comparten los módulos)
+  "people.read": { module: "Brigada", description: "Consultar personas de la brigada" },
+  "people.read.sensitive": {
+    module: "Brigada",
+    description: "Ver datos sensibles (documento, fecha de nacimiento, contacto personal)",
+  },
+  "people.manage": { module: "Brigada", description: "Crear y editar personas" },
+
   // Indicadores
   "dashboard.view": { module: "Indicadores", description: "Consultar dashboard" },
   "reports.view": { module: "Indicadores", description: "Consultar reportes" },
@@ -110,6 +118,7 @@ export const SYSTEM_ROLES = {
       "dashboard.view",
       "reports.view",
       "reports.export",
+      "people.read",
     ],
   },
   ACTION_OWNER: {
@@ -128,6 +137,7 @@ export const SYSTEM_ROLES = {
       "dashboard.view",
       "reports.view",
       "reports.export",
+      "people.read",
     ],
   },
 } as const satisfies Record<

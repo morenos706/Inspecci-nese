@@ -53,10 +53,24 @@ entregas de turno firmadas); registro sin conexión con sincronización.
 
 | Etapa | Alcance | Estimado |
 |---|---|---|
-| 1. Base común | Menú por módulos, permisos por módulo, personas, identidad Prebel | 1 semana |
+| 1. Base común ✅ | Menú por módulos, permisos por módulo, personas, identidad Prebel | 1 semana |
 | 2. Brigada | Personas y hojas de vida, formación, simulacros, comité, dotación, importación | 2–3 semanas |
 | 3. Novedades | Novedades con firma, historial, Plan Navidad, modo sin conexión | 2–3 semanas |
 | 4. Migración y cierre | Paso de datos reales de SIGBE y Bitácora, conexiones entre módulos, tablero único, retiro de las apps antiguas | 1 semana |
 
 Las aplicaciones actuales siguen funcionando hasta que cada módulo esté
 probado y sus datos migrados.
+
+## Avance
+
+**Etapa 1 — Base común (completada)**
+- Identidad Prebel (manual de marca v1): Azul `#40637D`, Gris `#55606B`,
+  Blanco Prebel `#E3DED8`; Roboto (títulos) y Work Sans (textos); logo y
+  símbolo; ícono de la app instalable; nombre «Brigada y Emergencias».
+- Menú agrupado por módulo: Inspecciones · Brigada · Configuración · Administración.
+- Ficha única de **Personas** (`people`): documento único (normalizado),
+  datos de contacto y laborales, sede y área compartidas con Inspecciones,
+  enlace opcional a un usuario (sugerido por correo), auditoría de cambios.
+- Permisos del módulo Brigada: `people.read`, `people.read.sensitive`
+  (documento, fecha de nacimiento y contacto personal enmascarados sin él) y
+  `people.manage`.

@@ -34,7 +34,7 @@ export type ReportKind = (typeof REPORT_KINDS)[number];
 export async function reportMeta(user: CurrentUser) {
   const setting = await db.systemSetting.findUnique({ where: { key: "organization.name" }, select: { value: true } });
   return {
-    organization: typeof setting?.value === "string" ? setting.value : "Inspecciones de Emergencia",
+    organization: typeof setting?.value === "string" ? setting.value : "Prebel · Brigada de Emergencias",
     generatedBy: user.name,
     generatedAt: formatDateTime(new Date()),
   };

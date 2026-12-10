@@ -94,7 +94,7 @@ export async function buildImportTemplate(): Promise<Buffer> {
     db.role.findMany({ where: { active: true }, select: { name: true }, orderBy: { name: "asc" } }),
   ]);
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Inspecciones de Emergencia";
+  wb.creator = "Brigada y Emergencias · Prebel";
 
   const help = wb.addWorksheet("Instrucciones");
   help.columns = [{ width: 120 }];

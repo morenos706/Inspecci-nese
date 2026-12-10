@@ -24,7 +24,7 @@ describe("plantillas de correo", () => {
   it("arma el correo completo con marca, botón y texto alterno", () => {
     const mail = renderEmail(DEFAULT_EMAIL_CONFIG, "notification", SAMPLE_VARS.notification);
     expect(mail.subject).toBe("Se te asignó el plan #000021");
-    expect(mail.html).toContain("Inspecciones de Emergencia");
+    expect(mail.html).toContain("Prebel · Brigada de Emergencias");
     expect(mail.html).toContain('href="https://inspecciones.miempresa.com/action-plans/ejemplo"');
     expect(mail.html).toContain("Fecha límite: 30/09/2026");
     expect(mail.text).toContain("Ver en el sistema: https://");

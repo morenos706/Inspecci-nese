@@ -83,7 +83,7 @@ async function seedCatalog() {
   }
 
   const settings: { key: string; value: unknown; description: string }[] = [
-    { key: "organization.name", value: "Mi Empresa S.A.S.", description: "Nombre de la organización (reportes y correos)" },
+    { key: "organization.name", value: "Prebel · Brigada de Emergencias", description: "Nombre de la organización (reportes y correos)" },
     { key: "actionPlans.dueSoonDays", value: 2, description: "Días de anticipación para avisar vencimiento de planes" },
     { key: "inspections.reminderHour", value: 7, description: "Hora local del resumen diario de inspecciones pendientes" },
   ];
@@ -94,6 +94,11 @@ async function seedCatalog() {
       create: { key: s.key, value: s.value as never, description: s.description },
     });
   }
+  // El nombre de ejemplo de versiones anteriores pasa al de la organización.
+  await db.systemSetting.updateMany({
+    where: { key: "organization.name", value: { equals: "Mi Empresa S.A.S." } },
+    data: { value: "Prebel · Brigada de Emergencias" },
+  });
   console.log(`✔ Catálogo: ${ALL_PERMISSIONS.length} permisos, ${Object.keys(SYSTEM_ROLES).length} roles, parámetros`);
 }
 

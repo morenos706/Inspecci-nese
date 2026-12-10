@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, ShieldAlert, UserCircle2, X } from "lucide-react";
+import { LogOut, Menu, UserCircle2, X } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 import { logoutAction } from "@/server/actions/auth.actions";
 import { isActivePath, visibleNavigation, type NavSection } from "@/components/layout/navigation";
@@ -18,13 +18,12 @@ interface ShellUser {
 
 function Brand() {
   return (
-    <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-foreground">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
-        <ShieldAlert className="h-5 w-5" aria-hidden />
-      </span>
-      <span className="leading-tight">
-        Inspecciones
-        <span className="block text-xs font-normal text-subtle">Elementos de emergencia</span>
+    <Link href="/dashboard" className="flex items-center gap-2.5 font-semibold text-foreground">
+      {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático de marca */}
+      <img src="/brand/prebel-simbolo.svg" alt="" width={32} height={32} className="h-8 w-8" />
+      <span className="font-display leading-tight">
+        Brigada y Emergencias
+        <span className="block font-sans text-xs font-normal text-subtle">Prebel</span>
       </span>
     </Link>
   );

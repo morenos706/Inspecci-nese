@@ -3,6 +3,7 @@ import {
   Boxes,
   ClipboardCheck,
   ClipboardList,
+  Contact,
   FileText,
   FileUp,
   ListTodo,
@@ -44,6 +45,17 @@ export const NAVIGATION: NavSection[] = [
       { href: "/dashboard", label: "Inicio", icon: LayoutDashboard, mobile: true },
       { href: "/indicators", label: "Indicadores", icon: BarChart3, anyOf: ["dashboard.view"], mobile: true },
       {
+        href: "/reports",
+        label: "Reportes",
+        icon: FileText,
+        anyOf: ["reports.view", "reports.export"],
+      },
+    ],
+  },
+  {
+    title: "Inspecciones",
+    items: [
+      {
         href: "/inspections",
         label: "Inspecciones",
         icon: ClipboardCheck,
@@ -78,12 +90,6 @@ export const NAVIGATION: NavSection[] = [
         mobile: true,
       },
       {
-        href: "/reports",
-        label: "Reportes",
-        icon: FileText,
-        anyOf: ["reports.view", "reports.export"],
-      },
-      {
         href: "/inventory",
         label: "Inventario",
         icon: Boxes,
@@ -91,6 +97,10 @@ export const NAVIGATION: NavSection[] = [
         mobile: true,
       },
     ],
+  },
+  {
+    title: "Brigada",
+    items: [{ href: "/brigade/people", label: "Personas", icon: Contact, anyOf: ["people.read", "people.manage"] }],
   },
   {
     title: "Configuración",

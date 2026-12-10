@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-  secondary: "bg-primary-soft text-primary hover:bg-blue-200",
+  secondary: "bg-primary-soft text-primary hover:bg-primary-soft-hover",
   outline: "border border-border-strong bg-surface text-foreground hover:bg-surface-muted",
   ghost: "text-foreground hover:bg-surface-muted",
   danger: "bg-danger text-white hover:bg-danger-hover",

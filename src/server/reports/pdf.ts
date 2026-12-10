@@ -4,7 +4,7 @@ import type { Cell, ReportSection, TableReport } from "@/server/reports/types";
 
 const INK = rgb(0.06, 0.09, 0.16);
 const MUTED = rgb(0.39, 0.45, 0.55);
-const BRAND = rgb(0.73, 0.11, 0.11);
+const BRAND = rgb(0.251, 0.388, 0.49); // Azul Prebel #40637D
 const RULE = rgb(0.89, 0.91, 0.94);
 const HEADER_BG = rgb(0.95, 0.96, 0.98);
 const ZEBRA = rgb(0.985, 0.988, 0.992);
@@ -37,7 +37,7 @@ export class PdfBuilder {
     const b = new PdfBuilder(meta, landscape);
     b.doc = await PDFDocument.create();
     b.doc.setTitle(meta.title);
-    b.doc.setCreator("Inspecciones de Emergencia");
+    b.doc.setCreator("Brigada y Emergencias · Prebel");
     b.font = await b.doc.embedFont(StandardFonts.Helvetica);
     b.bold = await b.doc.embedFont(StandardFonts.HelveticaBold);
     b.addPage();

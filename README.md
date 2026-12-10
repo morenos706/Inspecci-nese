@@ -1,4 +1,7 @@
-# Inspecciones de Emergencia
+# Brigada y Emergencias · Prebel
+
+> Plataforma única de la Brigada de Emergencias: Inspecciones (activo), Brigada y
+> Novedades (en integración, ver [`docs/INTEGRACION.md`](docs/INTEGRACION.md)).
 
 Aplicación web empresarial (responsive + PWA) para gestionar inspecciones de
 extintores, botiquines, camillas y cualquier elemento de emergencia

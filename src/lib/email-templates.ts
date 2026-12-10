@@ -70,9 +70,9 @@ export type EmailConfig = z.infer<typeof emailConfigSchema>;
 
 export const DEFAULT_EMAIL_CONFIG: EmailConfig = {
   brand: {
-    companyName: "Inspecciones de Emergencia",
-    primaryColor: "#b91c1c",
-    accentColor: "#1d4ed8",
+    companyName: "Prebel · Brigada de Emergencias",
+    primaryColor: "#40637d",
+    accentColor: "#40637d",
     logoUrl: "",
     footerHtml: "Este es un mensaje automático, por favor no respondas a este correo.",
   },

@@ -1,0 +1,204 @@
+import "server-only";
+import { db } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
+import { audit, diff } from "@/server/audit";
+import type { CurrentUser } from "@/server/auth/current-user";
+import { NotFoundError, ValidationError } from "@/server/errors";
+import { expiryDateFromISO, expiryISO } from "@/lib/expiry";
+import type { PeopleQuery, PersonInput } from "@/lib/validation/people";
+import { auditCtx, type ServiceContext } from "@/server/services/context";
+import { paginated, paginationArgs } from "@/server/services/pagination";
+
+/**
+ * Personas (módulo Brigada): ficha única que comparten Inspecciones, Brigada
+ * y Novedades. El documento es único; una persona puede enlazarse a un usuario
+ * (como máximo uno) para ingresar al sistema.
+ */
+
+const day = (iso: string | undefined) => (iso ? expiryDateFromISO(iso) : null);
+
+/** Oculta los datos sensibles a quien no tiene people.read.sensitive. */
+export function canSeeSensitive(user: CurrentUser) {
+  return user.permissions.has("people.read.sensitive");
+}
+
+export function maskDocument(doc: string) {
+  return doc.length <= 4 ? "••••" : `•••• ${doc.slice(-4)}`;
+}
+
+export async function listPeople(query: PeopleQuery) {
+  const where: Prisma.PersonWhereInput = {
+    deletedAt: null,
+    ...(query.status === "all" ? {} : { active: query.status === "active" }),
+    ...(query.site ? { siteId: query.site } : {}),
+    ...(query.process ? { processId: query.process } : {}),
+    ...(query.account === "with" ? { userId: { not: null } } : query.account === "without" ? { userId: null } : {}),
+    ...(query.q
+      ? {
+          OR: [
+            { firstName: { contains: query.q, mode: "insensitive" } },
+            { lastName: { contains: query.q, mode: "insensitive" } },
+            { documentNumber: { contains: query.q.replace(/[.\s]/g, ""), mode: "insensitive" } },
+            { corporateEmail: { contains: query.q, mode: "insensitive" } },
+            { jobTitle: { contains: query.q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+  const [items, total] = await db.$transaction([
+    db.person.findMany({
+      where,
+      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        documentNumber: true,
+        jobTitle: true,
+        mobile: true,
+        corporateEmail: true,
+        active: true,
+        site: { select: { name: true } },
+        process: { select: { name: true } },
+        user: { select: { id: true, email: true, active: true } },
+      },
+      ...paginationArgs(query.page),
+    }),
+    db.person.count({ where }),
+  ]);
+  return paginated(items, total, query.page);
+}
+
+export async function getPerson(id: string) {
+  const person = await db.person.findFirst({
+    where: { id, deletedAt: null },
+    include: {
+      site: { select: { id: true, name: true } },
+      process: { select: { id: true, name: true } },
+      user: { select: { id: true, name: true, email: true, active: true } },
+      createdBy: { select: { name: true } },
+    },
+  });
+  if (!person) throw new NotFoundError("La persona no existe.");
+  return person;
+}
+
+/** Usuarios que se pueden enlazar: activos y sin otra persona enlazada (más el actual). */
+export async function listLinkableUsers(personId?: string) {
+  return db.user.findMany({
+    where: {
+      deletedAt: null,
+      active: true,
+      OR: [{ person: null }, ...(personId ? [{ person: { id: personId } }] : [])],
+    },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+async function validateReferences(input: PersonInput, personId?: string) {
+  const errors: Record<string, string[]> = {};
+  const [site, process, user, sameDoc] = await Promise.all([
+    input.siteId ? db.site.findFirst({ where: { id: input.siteId, deletedAt: null }, select: { id: true } }) : null,
+    input.processId ? db.process.findFirst({ where: { id: input.processId, deletedAt: null }, select: { id: true } }) : null,
+    input.userId
+      ? db.user.findFirst({
+          where: { id: input.userId, deletedAt: null },
+          select: { id: true, person: { select: { id: true, firstName: true, lastName: true } } },
+        })
+      : null,
+    db.person.findUnique({ where: { documentNumber: input.documentNumber }, select: { id: true, firstName: true, lastName: true } }),
+  ]);
+  if (input.siteId && !site) errors.siteId = ["Sede inválida"];
+  if (input.processId && !process) errors.processId = ["Área inválida"];
+  if (input.userId && !user) errors.userId = ["Usuario inválido"];
+  if (user?.person && user.person.id !== personId) {
+    errors.userId = [`Ese usuario ya está enlazado a ${user.person.firstName} ${user.person.lastName}`];
+  }
+  if (sameDoc && sameDoc.id !== personId) {
+    errors.documentNumber = [`Ya existe una persona con ese documento: ${sameDoc.firstName} ${sameDoc.lastName}`];
+  }
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+}
+
+function data(input: PersonInput) {
+  return {
+    documentType: (input.documentType ?? null) as string | null,
+    documentNumber: input.documentNumber,
+    firstName: input.firstName,
+    lastName: input.lastName,
+    birthDate: day(input.birthDate),
+    corporateEmail: input.corporateEmail ?? null,
+    personalEmail: input.personalEmail ?? null,
+    mobile: input.mobile ?? null,
+    extension: input.extension ?? null,
+    company: input.company ?? null,
+    siteId: input.siteId ?? null,
+    processId: input.processId ?? null,
+    department: input.department ?? null,
+    jobTitle: input.jobTitle ?? null,
+    bossName: input.bossName ?? null,
+    hireDate: day(input.hireDate),
+    contractType: input.contractType ?? null,
+    userId: input.userId ?? null,
+    active: input.active,
+    notes: input.notes ?? null,
+  };
+}
+
+/** Valores comparables (fechas como día) para el diff de auditoría. */
+function comparable(d: ReturnType<typeof data>) {
+  return {
+    ...d,
+    birthDate: d.birthDate ? expiryISO(d.birthDate) : null,
+    hireDate: d.hireDate ? expiryISO(d.hireDate) : null,
+  };
+}
+
+export async function createPerson(input: PersonInput, ctx: ServiceContext) {
+  await validateReferences(input);
+  const values = data(input);
+  return db.$transaction(async (tx) => {
+    const person = await tx.person.create({ data: { ...values, createdById: ctx.user.id }, select: { id: true } });
+    await audit(auditCtx(ctx), { action: "person.create", entityType: "Person", entityId: person.id, after: comparable(values) }, tx);
+    return person;
+  });
+}
+
+export async function updatePerson(input: PersonInput & { id: string }, ctx: ServiceContext) {
+  const current = await getPerson(input.id);
+  await validateReferences(input, input.id);
+  const values = data(input);
+  const before = comparable({
+    documentType: current.documentType,
+    documentNumber: current.documentNumber,
+    firstName: current.firstName,
+    lastName: current.lastName,
+    birthDate: current.birthDate,
+    corporateEmail: current.corporateEmail,
+    personalEmail: current.personalEmail,
+    mobile: current.mobile,
+    extension: current.extension,
+    company: current.company,
+    siteId: current.siteId,
+    processId: current.processId,
+    department: current.department,
+    jobTitle: current.jobTitle,
+    bossName: current.bossName,
+    hireDate: current.hireDate,
+    contractType: current.contractType,
+    userId: current.userId,
+    active: current.active,
+    notes: current.notes,
+  });
+  const changes = diff(before, comparable(values));
+  if (!changes.changed) return;
+  await db.$transaction(async (tx) => {
+    await tx.person.update({ where: { id: input.id }, data: values });
+    await audit(
+      auditCtx(ctx),
+      { action: "person.update", entityType: "Person", entityId: input.id, before: changes.before, after: changes.after },
+      tx,
+    );
+  });
+}

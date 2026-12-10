@@ -5,33 +5,38 @@
  * text-muted, bg-primary…) para poder ajustar la marca desde un solo lugar.
  */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Manual de marca Prebel v1: Roboto (títulos) y Work Sans (textos). */
+  --font-sans: var(--font-work-sans), "Work Sans", Roboto, "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-roboto), Roboto, Arial, sans-serif;
 
-  --color-background: #f1f5f9;
+  --color-background: #f6f4f1;
   --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-  --color-foreground: #0f172a;
-  --color-muted: #475569;
-  --color-subtle: #64748b;
+  --color-surface-muted: #f6f4f1;
+  --color-border: #e4e1dc;
+  --color-border-strong: #d4d7da;
+  --color-foreground: #1f2a33;
+  --color-muted: #55606b;
+  --color-subtle: #5f6b76;
 
-  --color-primary: #1d4ed8;
-  --color-primary-hover: #1e40af;
-  --color-primary-soft: #dbeafe;
+  /* Azul Prebel */
+  --color-primary: #40637d;
+  --color-primary-hover: #2f4a5e;
+  --color-primary-soft: #dfe8ee;
+  --color-primary-soft-hover: #cddbe5;
   --color-primary-foreground: #ffffff;
 
-  --color-brand: #b91c1c;
+  --color-brand: #40637d;
+  --color-brand-sand: #e3ded8;
 
-  --color-success: #15803d;
-  --color-success-soft: #dcfce7;
-  --color-warning: #b45309;
-  --color-warning-soft: #fef3c7;
-  --color-danger: #b91c1c;
-  --color-danger-hover: #991b1b;
-  --color-danger-soft: #fee2e2;
-  --color-info: #0369a1;
-  --color-info-soft: #e0f2fe;
+  --color-success: #3f7a5c;
+  --color-success-soft: #e5f1ea;
+  --color-warning: #9a6a12;
+  --color-warning-soft: #fbf0d9;
+  --color-danger: #b8432f;
+  --color-danger-hover: #963524;
+  --color-danger-soft: #ffe9e5;
+  --color-info: #3a6f9e;
+  --color-info-soft: #e3eef8;
 
   /* Visualización de datos (paleta validada para daltonismo sobre superficie blanca) */
   --color-series-1: #2a78d6;
@@ -43,6 +48,13 @@
 
 html {
   -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 body {
@@ -63,5 +75,5 @@ body {
 }
 
 dialog::backdrop {
-  background: rgb(15 23 42 / 0.5);
+  background: rgb(36 58 75 / 0.5);
 }

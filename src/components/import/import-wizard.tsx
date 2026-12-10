@@ -162,7 +162,7 @@ export function ImportWizard() {
           description="Incluye instrucciones, listas desplegables y hojas para sedes, procesos, tipos de equipo con sus preguntas, zonas e inventario."
         />
         <CardBody>
-          <a href="/api/import/template" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary-soft px-4 text-sm font-medium text-primary hover:bg-blue-200">
+          <a href="/api/import/template" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary-soft px-4 text-sm font-medium text-primary hover:bg-primary-soft-hover">
             <Download className="h-4 w-4" aria-hidden /> Descargar plantilla Excel
           </a>
           <p className="mt-2 text-xs text-subtle">

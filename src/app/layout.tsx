@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Roboto, Work_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
+const roboto = Roboto({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-roboto", display: "swap" });
+const workSans = Work_Sans({ subsets: ["latin"], variable: "--font-work-sans", display: "swap" });
+
 export const metadata: Metadata = {
-  title: { default: "Inspecciones de Emergencia", template: "%s · Inspecciones" },
-  description: "Gestión de inspecciones de equipos y elementos de emergencia",
-  applicationName: "Inspecciones",
-  appleWebApp: { capable: true, title: "Inspecciones", statusBarStyle: "default" },
+  title: { default: "Brigada y Emergencias · Prebel", template: "%s · Brigada y Emergencias" },
+  description: "Plataforma de la Brigada de Emergencias: inspecciones, brigadistas y novedades",
+  applicationName: "Brigada y Emergencias",
+  appleWebApp: { capable: true, title: "Brigada", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
@@ -15,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#b91c1c",
+  themeColor: "#40637d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -23,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-CO" className="h-full antialiased">
+    <html lang="es-CO" className={`h-full antialiased ${roboto.variable} ${workSans.variable}`}>
       <body className="min-h-full">
         {children}
         <Toaster position="top-center" richColors closeButton />

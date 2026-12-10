@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const tones = {
   neutral: "bg-slate-100 text-slate-700 ring-slate-200",
-  primary: "bg-primary-soft text-primary ring-blue-200",
+  primary: "bg-primary-soft text-primary ring-primary/20",
   success: "bg-success-soft text-success ring-green-200",
   warning: "bg-warning-soft text-warning ring-amber-200",
   danger: "bg-danger-soft text-danger ring-red-200",

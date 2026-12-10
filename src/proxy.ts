@@ -25,5 +25,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Excluye estáticos, imágenes, íconos y el manifest.
-  matcher: ["/((?!_next/static|_next/image|icons/|icon.png|manifest.webmanifest|favicon.ico|sw.js|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|icons/|brand/|icon.png|manifest.webmanifest|favicon.ico|sw.js|robots.txt).*)"],
 };
