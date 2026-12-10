@@ -8,6 +8,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { FormActions } from "@/components/forms/form-actions";
 import { useActionForm } from "@/hooks/use-action-form";
+import { OPTIONS } from "@/lib/brigade";
 import { DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS } from "@/lib/validation/people";
 import { savePersonAction } from "@/server/actions/people.actions";
 
@@ -30,6 +31,20 @@ export interface PersonFormValues {
   bossName: string | null;
   hireDate: string | null;
   contractType: string | null;
+  employmentStatus: string | null;
+  bloodType: string | null;
+  eps: string | null;
+  arl: string | null;
+  emergencyContact: string | null;
+  emergencyPhone: string | null;
+  medicalRestrictions: string | null;
+  shirtSize: string | null;
+  pantsSize: string | null;
+  bootSize: string | null;
+  jacketSize: string | null;
+  vestSize: string | null;
+  helmetSize: string | null;
+  gloveSize: string | null;
   userId: string | null;
   active: boolean;
   notes: string | null;
@@ -37,12 +52,29 @@ export interface PersonFormValues {
 
 type Option = { id: string; name: string };
 
+/** Lista de opciones fija que también conserva un valor antiguo fuera de la lista (datos migrados). */
+export function OptionSelect({ name, options, value }: { name: string; options: readonly string[]; value?: string | null }) {
+  const extra = value && !options.includes(value) ? [value] : [];
+  return (
+    <Select name={name} defaultValue={value ?? ""}>
+      <option value="">—</option>
+      {[...extra, ...options].map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
 export function PersonForm({
   person,
   sites,
   processes,
   users,
+  sensitive,
 }: {
+  sensitive: boolean;
   person?: PersonFormValues;
   sites: Option[];
   processes: Option[];
@@ -77,12 +109,20 @@ export function PersonForm({
               ))}
             </Select>
           </FormField>
-          <FormField label="Número de documento" errors={errors("documentNumber")} hint="Único: no se puede repetir." required>
-            <Input name="documentNumber" defaultValue={person?.documentNumber} maxLength={20} inputMode="numeric" autoComplete="off" />
-          </FormField>
-          <FormField label="Fecha de nacimiento" errors={errors("birthDate")}>
-            <Input name="birthDate" type="date" defaultValue={person?.birthDate ?? ""} />
-          </FormField>
+          {sensitive || !person ? (
+            <FormField label="Número de documento" errors={errors("documentNumber")} hint="Único: no se puede repetir." required>
+              <Input name="documentNumber" defaultValue={person?.documentNumber} maxLength={20} inputMode="numeric" autoComplete="off" />
+            </FormField>
+          ) : (
+            <FormField label="Número de documento" hint="Dato sensible: no tienes permiso para verlo ni cambiarlo.">
+              <Input value="••••••" disabled readOnly />
+            </FormField>
+          )}
+          {(sensitive || !person) && (
+            <FormField label="Fecha de nacimiento" errors={errors("birthDate")}>
+              <Input name="birthDate" type="date" defaultValue={person?.birthDate ?? ""} />
+            </FormField>
+          )}
         </CardBody>
       </Card>
 
@@ -99,9 +139,11 @@ export function PersonForm({
               autoComplete="off"
             />
           </FormField>
-          <FormField label="Correo personal" errors={errors("personalEmail")}>
-            <Input name="personalEmail" type="email" inputMode="email" defaultValue={person?.personalEmail ?? ""} autoComplete="off" />
-          </FormField>
+          {(sensitive || !person) && (
+            <FormField label="Correo personal" errors={errors("personalEmail")}>
+              <Input name="personalEmail" type="email" inputMode="email" defaultValue={person?.personalEmail ?? ""} autoComplete="off" />
+            </FormField>
+          )}
           <FormField label="Celular" errors={errors("mobile")}>
             <Input name="mobile" type="tel" inputMode="tel" defaultValue={person?.mobile ?? ""} maxLength={30} />
           </FormField>
@@ -150,7 +192,69 @@ export function PersonForm({
             <Input name="hireDate" type="date" defaultValue={person?.hireDate ?? ""} />
           </FormField>
           <FormField label="Tipo de contrato" errors={errors("contractType")}>
-            <Input name="contractType" defaultValue={person?.contractType ?? ""} maxLength={60} placeholder="Indefinido, fijo, aprendiz…" />
+            <OptionSelect name="contractType" options={OPTIONS.contractType} value={person?.contractType} />
+          </FormField>
+          <FormField label="Estado laboral" errors={errors("employmentStatus")}>
+            <OptionSelect name="employmentStatus" options={OPTIONS.employmentStatus} value={person?.employmentStatus ?? "Activo"} />
+          </FormField>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Salud y contacto de emergencia" description="Para atender a la persona en una emergencia." />
+        <CardBody className="grid gap-4 sm:grid-cols-2">
+          <FormField label="EPS" errors={errors("eps")}>
+            <Input name="eps" defaultValue={person?.eps ?? ""} maxLength={80} />
+          </FormField>
+          <FormField label="ARL" errors={errors("arl")}>
+            <Input name="arl" defaultValue={person?.arl ?? ""} maxLength={80} />
+          </FormField>
+          {sensitive || !person ? (
+            <>
+              <FormField label="Grupo sanguíneo (RH)" errors={errors("bloodType")}>
+                <OptionSelect name="bloodType" options={OPTIONS.bloodType} value={person?.bloodType} />
+              </FormField>
+              <FormField label="Contacto de emergencia" errors={errors("emergencyContact")}>
+                <Input name="emergencyContact" defaultValue={person?.emergencyContact ?? ""} maxLength={120} placeholder="Nombre y parentesco" />
+              </FormField>
+              <FormField label="Teléfono de emergencia" errors={errors("emergencyPhone")}>
+                <Input name="emergencyPhone" type="tel" inputMode="tel" defaultValue={person?.emergencyPhone ?? ""} maxLength={30} />
+              </FormField>
+              <FormField label="Restricciones / recomendaciones médicas" errors={errors("medicalRestrictions")} className="sm:col-span-2">
+                <Textarea name="medicalRestrictions" defaultValue={person?.medicalRestrictions ?? ""} maxLength={1000} />
+              </FormField>
+            </>
+          ) : (
+            <p className="text-sm text-subtle sm:col-span-2">
+              Grupo sanguíneo, contacto de emergencia y restricciones médicas son datos sensibles: no tienes permiso para verlos.
+            </p>
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Tallas de dotación" />
+        <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <FormField label="Camiseta" errors={errors("shirtSize")}>
+            <OptionSelect name="shirtSize" options={OPTIONS.shirtSize} value={person?.shirtSize} />
+          </FormField>
+          <FormField label="Pantalón" errors={errors("pantsSize")}>
+            <OptionSelect name="pantsSize" options={OPTIONS.pantsSize} value={person?.pantsSize} />
+          </FormField>
+          <FormField label="Botas" errors={errors("bootSize")}>
+            <OptionSelect name="bootSize" options={OPTIONS.bootSize} value={person?.bootSize} />
+          </FormField>
+          <FormField label="Chaqueta" errors={errors("jacketSize")}>
+            <OptionSelect name="jacketSize" options={OPTIONS.shirtSize} value={person?.jacketSize} />
+          </FormField>
+          <FormField label="Chaleco" errors={errors("vestSize")}>
+            <OptionSelect name="vestSize" options={OPTIONS.shirtSize} value={person?.vestSize} />
+          </FormField>
+          <FormField label="Casco" errors={errors("helmetSize")}>
+            <OptionSelect name="helmetSize" options={OPTIONS.helmetSize} value={person?.helmetSize} />
+          </FormField>
+          <FormField label="Guantes" errors={errors("gloveSize")}>
+            <OptionSelect name="gloveSize" options={OPTIONS.gloveSize} value={person?.gloveSize} />
           </FormField>
         </CardBody>
       </Card>

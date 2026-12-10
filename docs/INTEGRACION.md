@@ -74,3 +74,11 @@ probado y sus datos migrados.
 - Permisos del módulo Brigada: `people.read`, `people.read.sensitive`
   (documento, fecha de nacimiento y contacto personal enmascarados sin él) y
   `people.manage`.
+
+**Etapa 2 — Brigada (en curso)**
+- 2a ✅ Integrantes: brigadistas (BRG-), coordinadores de evacuación (CEV-) y
+  comité (CME-) vinculados a la ficha de la persona; datos propios de cada rol
+  (tipo de brigada, especialidad, área/edificio/piso, punto de encuentro,
+  suplente, rol en el comité), estado con fecha y motivo, hoja de vida con
+  salud, contacto de emergencia (sensibles) y tallas. Roles nuevos:
+  Coordinador de brigada y Coordinador de evacuación.

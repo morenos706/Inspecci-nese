@@ -68,6 +68,8 @@ export const PERMISSIONS = {
     description: "Ver datos sensibles (documento, fecha de nacimiento, contacto personal)",
   },
   "people.manage": { module: "Brigada", description: "Crear y editar personas" },
+  "brigade.read": { module: "Brigada", description: "Consultar brigadistas, coordinadores de evacuación y comité" },
+  "brigade.manage": { module: "Brigada", description: "Vincular y editar integrantes de la brigada" },
 
   // Indicadores
   "dashboard.view": { module: "Indicadores", description: "Consultar dashboard" },
@@ -119,6 +121,7 @@ export const SYSTEM_ROLES = {
       "reports.view",
       "reports.export",
       "people.read",
+      "brigade.read",
     ],
   },
   ACTION_OWNER: {
@@ -138,7 +141,29 @@ export const SYSTEM_ROLES = {
       "reports.view",
       "reports.export",
       "people.read",
+      "brigade.read",
     ],
+  },
+  BRIGADE_COORDINATOR: {
+    name: "Coordinador de brigada",
+    description: "Gestiona integrantes, hojas de vida, formación, simulacros y dotación de la brigada",
+    permissions: [
+      "people.read",
+      "people.read.sensitive",
+      "people.manage",
+      "brigade.read",
+      "brigade.manage",
+      "elements.read.all",
+      "inspections.read.all",
+      "dashboard.view",
+      "reports.view",
+      "reports.export",
+    ],
+  },
+  EVAC_COORDINATOR: {
+    name: "Coordinador de evacuación",
+    description: "Consulta la brigada y gestiona su zona de evacuación",
+    permissions: ["people.read", "brigade.read"],
   },
 } as const satisfies Record<
   string,

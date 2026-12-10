@@ -106,6 +106,20 @@ enum FindingSource {
   EXPIRY
 }
 
+// Módulo Brigada
+enum BrigadeRole {
+  BRIGADIER // brigadista
+  EVAC_COORDINATOR // coordinador de evacuación
+  COMMITTEE // integrante del comité de emergencias
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+  RETIRED
+  SUSPENDED
+}
+
 enum EvidenceKind {
   PHOTO
   DOCUMENT
@@ -352,42 +366,110 @@ model Zone {
 // -----------------------------------------------------------------------------
 
 model Person {
-  id             String    @id @default(cuid())
-  documentType   String? // CC, CE, TI, PA, PPT
-  documentNumber String    @unique
-  firstName      String
-  lastName       String
-  birthDate      DateTime? // día calendario a las 12:00 UTC
-  corporateEmail String?
-  personalEmail  String?
-  mobile         String?
-  extension      String?
-  company        String?
-  siteId         String?
-  processId      String? // área / proceso de la organización
-  department     String?
-  jobTitle       String?
-  bossName       String?
-  hireDate       DateTime?
-  contractType   String?
-  userId         String?   @unique
-  active         Boolean   @default(true)
-  notes          String?
-  createdById    String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  deletedAt      DateTime?
+  id                  String    @id @default(cuid())
+  documentType        String? // CC, CE, TI, PA, PPT
+  documentNumber      String    @unique
+  firstName           String
+  lastName            String
+  birthDate           DateTime? // día calendario a las 12:00 UTC
+  corporateEmail      String?
+  personalEmail       String?
+  mobile              String?
+  extension           String?
+  company             String?
+  siteId              String?
+  processId           String? // área / proceso de la organización
+  department          String?
+  jobTitle            String?
+  bossName            String?
+  hireDate            DateTime?
+  contractType        String?
+  employmentStatus    String? // Activo, Vacaciones, Incapacidad, Licencia, Retirado
+  // Hoja de vida: salud y contacto de emergencia (datos sensibles)
+  bloodType           String?
+  eps                 String?
+  arl                 String?
+  emergencyContact    String?
+  emergencyPhone      String?
+  medicalRestrictions String?
+  // Tallas de dotación
+  shirtSize           String?
+  pantsSize           String?
+  bootSize            String?
+  jacketSize          String?
+  vestSize            String?
+  helmetSize          String?
+  gloveSize           String?
+  userId              String?   @unique
+  active              Boolean   @default(true)
+  notes               String?
+  createdById         String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  deletedAt           DateTime?
 
   site      Site?    @relation(fields: [siteId], references: [id], onDelete: Restrict)
   process   Process? @relation(fields: [processId], references: [id], onDelete: Restrict)
   user      User?    @relation("PersonUser", fields: [userId], references: [id], onDelete: SetNull)
   createdBy User?    @relation("PersonCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
+  memberships BrigadeMember[]
+
   @@index([lastName, firstName])
   @@index([siteId, active])
   @@index([processId])
   @@index([active, deletedAt])
   @@map("people")
+}
+
+// Participación de una persona en la brigada: un registro por rol
+// (brigadista, coordinador de evacuación, comité). Los campos propios de cada
+// rol son opcionales; la hoja de vida común vive en Person.
+model BrigadeMember {
+  id           String       @id @default(cuid())
+  personId     String
+  role         BrigadeRole
+  code         String       @unique // BRG-001, CEV-001, CME-001
+  status       MemberStatus @default(ACTIVE)
+  statusDate   DateTime?
+  statusReason String?
+  joinedAt     DateTime? // vinculación (brigadista) o designación (coordinador, comité)
+  notes        String?
+
+  // Brigadista
+  brigadeType   String?
+  specialty     String?
+  trainingLevel String?
+
+  // Coordinador de evacuación
+  assignedArea       String?
+  responsibilityZone String?
+  building           String?
+  floor              String?
+  meetingPoint       String?
+  evacuationRoute    String?
+  peopleInCharge     Int?
+  substituteId       String?
+  substituteName     String?
+
+  // Comité de emergencias
+  committeeRole    String?
+  responsibilities String?
+
+  // Calculado con la formación (parte 2b)
+  trainingStatus String?
+  nextTrainingAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  person       Person          @relation(fields: [personId], references: [id], onDelete: Restrict)
+  substitute   BrigadeMember?  @relation("MemberSubstitute", fields: [substituteId], references: [id], onDelete: SetNull)
+  substituteOf BrigadeMember[] @relation("MemberSubstitute")
+
+  @@unique([personId, role])
+  @@index([role, status])
+  @@map("brigade_members")
 }
 
 // -----------------------------------------------------------------------------

@@ -5,7 +5,7 @@ import { audit, diff } from "@/server/audit";
 import type { CurrentUser } from "@/server/auth/current-user";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { expiryDateFromISO, expiryISO } from "@/lib/expiry";
-import type { PeopleQuery, PersonInput } from "@/lib/validation/people";
+import { SENSITIVE_PERSON_FIELDS, type PeopleQuery, type PersonInput } from "@/lib/validation/people";
 import { auditCtx, type ServiceContext } from "@/server/services/context";
 import { paginated, paginationArgs } from "@/server/services/pagination";
 
@@ -140,9 +140,65 @@ function data(input: PersonInput) {
     bossName: input.bossName ?? null,
     hireDate: day(input.hireDate),
     contractType: input.contractType ?? null,
+    employmentStatus: input.employmentStatus ?? null,
     userId: input.userId ?? null,
     active: input.active,
     notes: input.notes ?? null,
+    bloodType: input.bloodType ?? null,
+    eps: input.eps ?? null,
+    arl: input.arl ?? null,
+    emergencyContact: input.emergencyContact ?? null,
+    emergencyPhone: input.emergencyPhone ?? null,
+    medicalRestrictions: input.medicalRestrictions ?? null,
+    shirtSize: input.shirtSize ?? null,
+    pantsSize: input.pantsSize ?? null,
+    bootSize: input.bootSize ?? null,
+    jacketSize: input.jacketSize ?? null,
+    vestSize: input.vestSize ?? null,
+    helmetSize: input.helmetSize ?? null,
+    gloveSize: input.gloveSize ?? null,
+  };
+}
+
+type PersonRow = Awaited<ReturnType<typeof getPerson>>;
+
+/** Campos editables de la ficha, tal como están guardados. */
+function pickPersonFields(p: PersonRow): ReturnType<typeof data> {
+  return {
+    documentType: p.documentType,
+    documentNumber: p.documentNumber,
+    firstName: p.firstName,
+    lastName: p.lastName,
+    birthDate: p.birthDate,
+    corporateEmail: p.corporateEmail,
+    personalEmail: p.personalEmail,
+    mobile: p.mobile,
+    extension: p.extension,
+    company: p.company,
+    siteId: p.siteId,
+    processId: p.processId,
+    department: p.department,
+    jobTitle: p.jobTitle,
+    bossName: p.bossName,
+    hireDate: p.hireDate,
+    contractType: p.contractType,
+    employmentStatus: p.employmentStatus,
+    userId: p.userId,
+    active: p.active,
+    notes: p.notes,
+    bloodType: p.bloodType,
+    eps: p.eps,
+    arl: p.arl,
+    emergencyContact: p.emergencyContact,
+    emergencyPhone: p.emergencyPhone,
+    medicalRestrictions: p.medicalRestrictions,
+    shirtSize: p.shirtSize,
+    pantsSize: p.pantsSize,
+    bootSize: p.bootSize,
+    jacketSize: p.jacketSize,
+    vestSize: p.vestSize,
+    helmetSize: p.helmetSize,
+    gloveSize: p.gloveSize,
   };
 }
 
@@ -167,29 +223,18 @@ export async function createPerson(input: PersonInput, ctx: ServiceContext) {
 
 export async function updatePerson(input: PersonInput & { id: string }, ctx: ServiceContext) {
   const current = await getPerson(input.id);
+  // Sin permiso de datos sensibles, esos campos no llegan del formulario: se conservan.
+  if (!canSeeSensitive(ctx.user)) {
+    const kept = pickPersonFields(current);
+    for (const key of SENSITIVE_PERSON_FIELDS) {
+      (input as Record<string, unknown>)[key] =
+        key === "birthDate" ? (kept.birthDate ? expiryISO(kept.birthDate) : undefined) : (kept[key] ?? undefined);
+    }
+  }
   await validateReferences(input, input.id);
   const values = data(input);
   const before = comparable({
-    documentType: current.documentType,
-    documentNumber: current.documentNumber,
-    firstName: current.firstName,
-    lastName: current.lastName,
-    birthDate: current.birthDate,
-    corporateEmail: current.corporateEmail,
-    personalEmail: current.personalEmail,
-    mobile: current.mobile,
-    extension: current.extension,
-    company: current.company,
-    siteId: current.siteId,
-    processId: current.processId,
-    department: current.department,
-    jobTitle: current.jobTitle,
-    bossName: current.bossName,
-    hireDate: current.hireDate,
-    contractType: current.contractType,
-    userId: current.userId,
-    active: current.active,
-    notes: current.notes,
+    ...pickPersonFields(current),
   });
   const changes = diff(before, comparable(values));
   if (!changes.changed) return;

@@ -51,10 +51,40 @@ export const personSchema = z.object({
   bossName: zOptionalText(120),
   hireDate: zDay,
   contractType: zOptionalText(60),
+  employmentStatus: zOptionalText(30),
   userId: zId.optional(),
   active: zCheckbox,
   notes: zOptionalText(2000),
+  // Hoja de vida: salud y contacto de emergencia
+  bloodType: zOptionalText(5),
+  eps: zOptionalText(80),
+  arl: zOptionalText(80),
+  emergencyContact: zOptionalText(120),
+  emergencyPhone: zPhone,
+  medicalRestrictions: zOptionalText(1000),
+  // Tallas de dotación
+  shirtSize: zOptionalText(10),
+  pantsSize: zOptionalText(10),
+  bootSize: zOptionalText(10),
+  jacketSize: zOptionalText(10),
+  vestSize: zOptionalText(10),
+  helmetSize: zOptionalText(10),
+  gloveSize: zOptionalText(10),
 });
+
+/**
+ * Datos sensibles: solo los ve (y los edita) quien tiene people.read.sensitive.
+ * Para los demás se muestran enmascarados y se conservan al guardar.
+ */
+export const SENSITIVE_PERSON_FIELDS = [
+  "documentNumber",
+  "birthDate",
+  "personalEmail",
+  "bloodType",
+  "emergencyContact",
+  "emergencyPhone",
+  "medicalRestrictions",
+] as const;
 
 export type PersonInput = z.infer<typeof personSchema>;
 

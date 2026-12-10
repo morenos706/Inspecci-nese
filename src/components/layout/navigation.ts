@@ -4,6 +4,9 @@ import {
   ClipboardCheck,
   ClipboardList,
   Contact,
+  DoorOpen,
+  ShieldPlus,
+  UsersRound,
   FileText,
   FileUp,
   ListTodo,
@@ -100,7 +103,12 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: "Brigada",
-    items: [{ href: "/brigade/people", label: "Personas", icon: Contact, anyOf: ["people.read", "people.manage"] }],
+    items: [
+      { href: "/brigade/members/brigadistas", label: "Brigadistas", icon: ShieldPlus, anyOf: ["brigade.read", "brigade.manage"] },
+      { href: "/brigade/members/coordinadores", label: "Coordinadores", icon: DoorOpen, anyOf: ["brigade.read", "brigade.manage"] },
+      { href: "/brigade/members/comite", label: "Comité", icon: UsersRound, anyOf: ["brigade.read", "brigade.manage"] },
+      { href: "/brigade/people", label: "Personas", icon: Contact, anyOf: ["people.read", "people.manage"] },
+    ],
   },
   {
     title: "Configuración",

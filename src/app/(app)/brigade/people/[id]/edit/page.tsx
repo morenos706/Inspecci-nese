@@ -4,14 +4,14 @@ import { expiryISO } from "@/lib/expiry";
 import { fullName } from "@/lib/validation/people";
 import { requirePagePermission } from "@/server/auth/current-user";
 import { orNotFound } from "@/server/page-helpers";
-import { getPerson, listLinkableUsers } from "@/server/services/people.service";
+import { canSeeSensitive, getPerson, listLinkableUsers } from "@/server/services/people.service";
 import { listProcessOptions } from "@/server/services/processes.service";
 import { listSiteOptions } from "@/server/services/sites.service";
 
 export const metadata = { title: "Editar persona" };
 
 export default async function EditPersonPage({ params }: PageProps<"/brigade/people/[id]/edit">) {
-  await requirePagePermission("people.manage");
+  const user = await requirePagePermission("people.manage");
   const { id } = await params;
   const person = await orNotFound(getPerson(id));
   const [sites, processes, users] = await Promise.all([listSiteOptions(), listProcessOptions(), listLinkableUsers(id)]);
@@ -27,6 +27,7 @@ export default async function EditPersonPage({ params }: PageProps<"/brigade/peo
         sites={sites}
         processes={processes}
         users={users}
+        sensitive={canSeeSensitive(user)}
       />
     </>
   );

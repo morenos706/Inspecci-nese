@@ -1,16 +1,30 @@
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { ActiveBadge, Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { env } from "@/lib/env";
+import {
+  ageOn,
+  BRIGADE_ROLES,
+  BRIGADE_ROLE_INFO,
+  MEMBER_STATUS_LABELS,
+  MEMBER_STATUS_TONES,
+  TRAINING_STATUS_LABELS,
+  TRAINING_STATUS_TONES,
+  type TrainingStatus,
+} from "@/lib/brigade";
+import { formatDate, formatDateTime, todayISO } from "@/lib/utils";
 import { DOCUMENT_TYPE_LABELS, fullName } from "@/lib/validation/people";
 import { requirePagePermission } from "@/server/auth/current-user";
 import { orNotFound } from "@/server/page-helpers";
+import { memberships } from "@/server/services/brigade.service";
 import { canSeeSensitive, getPerson, maskDocument } from "@/server/services/people.service";
 
 export const metadata = { title: "Persona" };
+
+const ADD_LABEL = { BRIGADIER: "Agregar como brigadista", EVAC_COORDINATOR: "Agregar como coordinador", COMMITTEE: "Agregar al comité" } as const;
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -25,6 +39,10 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
   const user = await requirePagePermission("people.read", "people.manage");
   const { id } = await params;
   const p = await orNotFound(getPerson(id));
+  const roles = user.permissions.has("brigade.read") || user.permissions.has("brigade.manage") ? await memberships(p.id) : [];
+  const canManageBrigade = user.permissions.has("brigade.manage");
+  const missingRoles = BRIGADE_ROLES.filter((r) => !roles.some((m) => m.role === r));
+  const age = ageOn(p.birthDate, todayISO(new Date(), env.APP_TIMEZONE));
   const sensitive = canSeeSensitive(user);
   const hidden = <span className="text-subtle">Restringido</span>;
   const docType = p.documentType ? (DOCUMENT_TYPE_LABELS[p.documentType as keyof typeof DOCUMENT_TYPE_LABELS] ?? p.documentType) : null;
@@ -49,7 +67,7 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
           <CardBody>
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <Field label="Documento" value={`${docType ? `${docType} ` : ""}${sensitive ? p.documentNumber : maskDocument(p.documentNumber)}`} />
-              <Field label="Fecha de nacimiento" value={sensitive ? formatDate(p.birthDate) : hidden} />
+              <Field label="Fecha de nacimiento" value={sensitive ? `${formatDate(p.birthDate)}${age !== null ? ` (${age} años)` : ""}` : hidden} />
               <Field label="Correo corporativo" value={p.corporateEmail} />
               <Field label="Correo personal" value={sensitive ? p.personalEmail : hidden} />
               <Field label="Celular" value={p.mobile} />
@@ -62,6 +80,27 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
               <Field label="Jefe inmediato" value={p.bossName} />
               <Field label="Fecha de ingreso" value={formatDate(p.hireDate)} />
               <Field label="Tipo de contrato" value={p.contractType} />
+              <Field label="Estado laboral" value={p.employmentStatus} />
+            </dl>
+            <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Salud y contacto de emergencia</h3>
+            <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+              <Field label="Grupo sanguíneo (RH)" value={sensitive ? p.bloodType : hidden} />
+              <Field label="EPS / ARL" value={[p.eps, p.arl].filter(Boolean).join(" · ")} />
+              <Field label="Contacto de emergencia" value={sensitive ? p.emergencyContact : hidden} />
+              <Field label="Teléfono de emergencia" value={sensitive ? p.emergencyPhone : hidden} />
+              <div className="sm:col-span-2">
+                <Field label="Restricciones / recomendaciones médicas" value={sensitive ? p.medicalRestrictions : hidden} />
+              </div>
+            </dl>
+            <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Tallas de dotación</h3>
+            <dl className="mt-3 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+              <Field label="Camiseta" value={p.shirtSize} />
+              <Field label="Pantalón" value={p.pantsSize} />
+              <Field label="Botas" value={p.bootSize} />
+              <Field label="Chaqueta" value={p.jacketSize} />
+              <Field label="Chaleco" value={p.vestSize} />
+              <Field label="Casco" value={p.helmetSize} />
+              <Field label="Guantes" value={p.gloveSize} />
             </dl>
             {p.notes && <p className="mt-4 whitespace-pre-line border-t border-border pt-4 text-sm text-muted">{p.notes}</p>}
           </CardBody>
@@ -92,10 +131,67 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
               </p>
             </CardBody>
           </Card>
-          <Card>
-            <CardHeader title="Brigada" description="Roles en la brigada, formación, dotación y simulacros." />
-            <CardBody className="text-sm text-muted">Disponible en la siguiente etapa de la integración (módulo Brigada).</CardBody>
-          </Card>
+          {(user.permissions.has("brigade.read") || canManageBrigade) && (
+            <Card>
+              <CardHeader title="Brigada" description="Roles de la persona en la brigada de emergencias." />
+              <CardBody className="space-y-4 text-sm">
+                {roles.length === 0 && <p className="text-muted">No pertenece a la brigada.</p>}
+                {roles.map((m) => {
+                  const info = BRIGADE_ROLE_INFO[m.role];
+                  const detail =
+                    m.role === "BRIGADIER"
+                      ? [m.brigadeType, m.specialty, m.trainingLevel].filter(Boolean).join(" · ")
+                      : m.role === "COMMITTEE"
+                        ? [m.committeeRole, m.responsibilities].filter(Boolean).join(" · ")
+                        : [
+                            m.assignedArea,
+                            m.building && `Edificio ${m.building}`,
+                            m.floor && `Piso ${m.floor}`,
+                            m.meetingPoint && `Punto de encuentro: ${m.meetingPoint}`,
+                            m.substitute ? `Suplente: ${m.substitute.person.firstName} ${m.substitute.person.lastName}` : m.substituteName && `Suplente: ${m.substituteName}`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ");
+                  return (
+                    <div key={m.id} className="rounded-lg border border-border p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold">
+                          {info.label} · <span className="tabular-nums">{m.code}</span>
+                        </span>
+                        <Badge tone={MEMBER_STATUS_TONES[m.status]}>{MEMBER_STATUS_LABELS[m.status]}</Badge>
+                      </div>
+                      {detail && <p className="mt-1 text-muted">{detail}</p>}
+                      <p className="mt-1 text-xs text-subtle">
+                        {m.role === "BRIGADIER" ? "Vinculación" : "Designación"}: {formatDate(m.joinedAt)}
+                        {m.status !== "ACTIVE" && m.statusReason && ` · ${m.statusReason} (${formatDate(m.statusDate)})`}
+                      </p>
+                      {m.trainingStatus && (
+                        <p className="mt-1">
+                          <Badge tone={TRAINING_STATUS_TONES[m.trainingStatus as TrainingStatus]}>
+                            Capacitación: {TRAINING_STATUS_LABELS[m.trainingStatus as TrainingStatus]}
+                          </Badge>
+                        </p>
+                      )}
+                      {canManageBrigade && (
+                        <Link href={`/brigade/members/${info.slug}/${m.id}`} className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+                          Editar
+                        </Link>
+                      )}
+                    </div>
+                  );
+                })}
+                {canManageBrigade && p.active && missingRoles.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    {missingRoles.map((r) => (
+                      <ButtonLink key={r} href={`/brigade/members/${BRIGADE_ROLE_INFO[r].slug}/new?person=${p.id}`} variant="outline" size="sm">
+                        <Plus className="h-4 w-4" aria-hidden /> {ADD_LABEL[r]}
+                      </ButtonLink>
+                    ))}
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          )}
         </div>
       </div>
     </>
