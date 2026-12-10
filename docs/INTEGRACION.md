@@ -82,3 +82,10 @@ probado y sus datos migrados.
   suplente, rol en el comité), estado con fecha y motivo, hoja de vida con
   salud, contacto de emergencia (sensibles) y tallas. Roles nuevos:
   Coordinador de brigada y Coordinador de evacuación.
+- 2b ✅ Formación: capacitaciones programadas (consecutivo, público, vigencia
+  del certificado, plan anual), convocatoria individual o de todos los
+  pendientes, asistencia y resultado, cierre que genera los registros de
+  formación con vencimiento; corrección posterior al cierre; cursos externos
+  en la hoja de vida; cursos obligatorios configurables que calculan el
+  estado de capacitación (Pendiente / En curso / Completa / Vencida) y la
+  próxima fecha; recálculo diario; indicadores del plan anual.

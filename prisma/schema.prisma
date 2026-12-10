@@ -120,6 +120,21 @@ enum MemberStatus {
   SUSPENDED
 }
 
+enum TrainingSessionStatus {
+  PROGRAMMED
+  DONE
+  CANCELLED
+  RESCHEDULED
+}
+
+enum TrainingRecordStatus {
+  APPROVED
+  FAILED
+  IN_PROGRESS
+  PROGRAMMED
+  ABSENT
+}
+
 enum EvidenceKind {
   PHOTO
   DOCUMENT
@@ -186,6 +201,8 @@ model User {
   settingsUpdated        SystemSetting[]
   person                 Person?           @relation("PersonUser")
   peopleCreated          Person[]          @relation("PersonCreatedBy")
+  trainingSessions       TrainingSession[]
+  trainingRecords        TrainingRecord[]
 
   @@index([active, deletedAt])
   @@map("users")
@@ -326,11 +343,12 @@ model Site {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  zones       Zone[]
-  elements    Element[]
-  inspections Inspection[]
-  findings    Finding[]
-  people      Person[]
+  zones            Zone[]
+  elements         Element[]
+  inspections      Inspection[]
+  findings         Finding[]
+  people           Person[]
+  trainingSessions TrainingSession[]
 
   @@index([active, deletedAt])
   @@map("sites")
@@ -413,7 +431,9 @@ model Person {
   user      User?    @relation("PersonUser", fields: [userId], references: [id], onDelete: SetNull)
   createdBy User?    @relation("PersonCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
-  memberships BrigadeMember[]
+  memberships            BrigadeMember[]
+  trainingRecords        TrainingRecord[]
+  trainingParticipations TrainingParticipant[]
 
   @@index([lastName, firstName])
   @@index([siteId, active])
@@ -470,6 +490,89 @@ model BrigadeMember {
   @@unique([personId, role])
   @@index([role, status])
   @@map("brigade_members")
+}
+
+// Formación de la brigada: capacitaciones programadas, convocados con su
+// asistencia y el historial de formación de cada persona (con vencimiento).
+model TrainingSession {
+  id             String                @id @default(cuid())
+  number         Int                   @unique @default(autoincrement())
+  name           String
+  topic          String?
+  modality       String? // Teórica, Práctica, Teórico-práctica, Virtual
+  audience       String? // Brigadistas, Coordinadores de evacuación, Comité de emergencias, Todos
+  date           DateTime // día calendario a las 12:00 UTC
+  time           String? // HH:MM
+  durationHours  Float?
+  siteId         String?
+  place          String?
+  instructor     String?
+  institution    String?
+  validityMonths Int? // vigencia del certificado
+  inAnnualPlan   Boolean               @default(true)
+  status         TrainingSessionStatus @default(PROGRAMMED)
+  evaluation     String?
+  notes          String?
+  closedAt       DateTime?
+  createdById    String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  site         Site?                 @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  createdBy    User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  participants TrainingParticipant[]
+  records      TrainingRecord[]
+
+  @@index([date])
+  @@index([status, date])
+  @@map("training_sessions")
+}
+
+model TrainingParticipant {
+  id        String   @id @default(cuid())
+  sessionId String
+  personId  String
+  attended  Boolean?
+  approved  Boolean?
+  grade     String?
+  notes     String?
+  recordId  String?  @unique
+  createdAt DateTime @default(now())
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  person  Person          @relation(fields: [personId], references: [id], onDelete: Restrict)
+  record  TrainingRecord? @relation(fields: [recordId], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, personId])
+  @@index([personId])
+  @@map("training_participants")
+}
+
+model TrainingRecord {
+  id          String               @id @default(cuid())
+  personId    String
+  course      String
+  topic       String?
+  date        DateTime?
+  hours       Float?
+  institution String?
+  expiresAt   DateTime?
+  status      TrainingRecordStatus @default(APPROVED)
+  grade       String?
+  sessionId   String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  person      Person               @relation(fields: [personId], references: [id], onDelete: Restrict)
+  session     TrainingSession?     @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  createdBy   User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  participant TrainingParticipant?
+
+  @@index([personId, status])
+  @@index([expiresAt])
+  @@map("training_records")
 }
 
 // -----------------------------------------------------------------------------

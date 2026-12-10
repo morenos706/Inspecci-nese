@@ -2,6 +2,7 @@ import "server-only";
 import { generateExpiryFindings } from "@/server/services/expiry-automation.service";
 import { dispatchPendingEmails } from "@/server/services/notifications.service";
 import { generateReminders } from "@/server/services/reminders.service";
+import { recomputeAllTraining } from "@/server/services/training.service";
 
 /**
  * Tareas programadas del sistema. Son idempotentes: se pueden ejecutar desde
@@ -11,8 +12,10 @@ export async function runScheduledJobs() {
   const started = Date.now();
   const expiry = await generateExpiryFindings();
   const reminders = await generateReminders();
+  // Los certificados vencen con el paso del tiempo: se recalcula el estado de capacitación.
+  const training = await recomputeAllTraining();
   const emails = await dispatchPendingEmails();
-  return { expiry, reminders, emails, ms: Date.now() - started };
+  return { expiry, reminders, training, emails, ms: Date.now() - started };
 }
 
 /** Envío frecuente de correos pendientes (cada minuto en el programador interno). */

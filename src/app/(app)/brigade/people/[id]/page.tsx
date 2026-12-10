@@ -20,11 +20,18 @@ import { DOCUMENT_TYPE_LABELS, fullName } from "@/lib/validation/people";
 import { requirePagePermission } from "@/server/auth/current-user";
 import { orNotFound } from "@/server/page-helpers";
 import { memberships } from "@/server/services/brigade.service";
+import { personRecords } from "@/server/services/training.service";
+import { RECORD_STATUS_LABELS, RECORD_STATUS_TONES } from "@/lib/training";
+import { expiryISO } from "@/lib/expiry";
 import { canSeeSensitive, getPerson, maskDocument } from "@/server/services/people.service";
 
 export const metadata = { title: "Persona" };
 
-const ADD_LABEL = { BRIGADIER: "Agregar como brigadista", EVAC_COORDINATOR: "Agregar como coordinador", COMMITTEE: "Agregar al comité" } as const;
+const ADD_LABEL = {
+  BRIGADIER: "Agregar como brigadista",
+  EVAC_COORDINATOR: "Agregar como coordinador",
+  COMMITTEE: "Agregar al comité",
+} as const;
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -42,10 +49,15 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
   const roles = user.permissions.has("brigade.read") || user.permissions.has("brigade.manage") ? await memberships(p.id) : [];
   const canManageBrigade = user.permissions.has("brigade.manage");
   const missingRoles = BRIGADE_ROLES.filter((r) => !roles.some((m) => m.role === r));
-  const age = ageOn(p.birthDate, todayISO(new Date(), env.APP_TIMEZONE));
+  const today = todayISO(new Date(), env.APP_TIMEZONE);
+  const age = ageOn(p.birthDate, today);
+  const canTraining = user.permissions.has("training.read") || user.permissions.has("training.manage");
+  const records = canTraining ? await personRecords(p.id) : [];
   const sensitive = canSeeSensitive(user);
   const hidden = <span className="text-subtle">Restringido</span>;
-  const docType = p.documentType ? (DOCUMENT_TYPE_LABELS[p.documentType as keyof typeof DOCUMENT_TYPE_LABELS] ?? p.documentType) : null;
+  const docType = p.documentType
+    ? (DOCUMENT_TYPE_LABELS[p.documentType as keyof typeof DOCUMENT_TYPE_LABELS] ?? p.documentType)
+    : null;
 
   return (
     <>
@@ -62,49 +74,119 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
         }
       />
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader title="Datos" />
-          <CardBody>
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
-              <Field label="Documento" value={`${docType ? `${docType} ` : ""}${sensitive ? p.documentNumber : maskDocument(p.documentNumber)}`} />
-              <Field label="Fecha de nacimiento" value={sensitive ? `${formatDate(p.birthDate)}${age !== null ? ` (${age} años)` : ""}` : hidden} />
-              <Field label="Correo corporativo" value={p.corporateEmail} />
-              <Field label="Correo personal" value={sensitive ? p.personalEmail : hidden} />
-              <Field label="Celular" value={p.mobile} />
-              <Field label="Extensión" value={p.extension} />
-              <Field label="Sede" value={p.site?.name} />
-              <Field label="Área / proceso" value={p.process?.name} />
-              <Field label="Cargo" value={p.jobTitle} />
-              <Field label="Departamento" value={p.department} />
-              <Field label="Empresa" value={p.company} />
-              <Field label="Jefe inmediato" value={p.bossName} />
-              <Field label="Fecha de ingreso" value={formatDate(p.hireDate)} />
-              <Field label="Tipo de contrato" value={p.contractType} />
-              <Field label="Estado laboral" value={p.employmentStatus} />
-            </dl>
-            <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Salud y contacto de emergencia</h3>
-            <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
-              <Field label="Grupo sanguíneo (RH)" value={sensitive ? p.bloodType : hidden} />
-              <Field label="EPS / ARL" value={[p.eps, p.arl].filter(Boolean).join(" · ")} />
-              <Field label="Contacto de emergencia" value={sensitive ? p.emergencyContact : hidden} />
-              <Field label="Teléfono de emergencia" value={sensitive ? p.emergencyPhone : hidden} />
-              <div className="sm:col-span-2">
-                <Field label="Restricciones / recomendaciones médicas" value={sensitive ? p.medicalRestrictions : hidden} />
-              </div>
-            </dl>
-            <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Tallas de dotación</h3>
-            <dl className="mt-3 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-              <Field label="Camiseta" value={p.shirtSize} />
-              <Field label="Pantalón" value={p.pantsSize} />
-              <Field label="Botas" value={p.bootSize} />
-              <Field label="Chaqueta" value={p.jacketSize} />
-              <Field label="Chaleco" value={p.vestSize} />
-              <Field label="Casco" value={p.helmetSize} />
-              <Field label="Guantes" value={p.gloveSize} />
-            </dl>
-            {p.notes && <p className="mt-4 whitespace-pre-line border-t border-border pt-4 text-sm text-muted">{p.notes}</p>}
-          </CardBody>
-        </Card>
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader title="Datos" />
+            <CardBody>
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                <Field
+                  label="Documento"
+                  value={`${docType ? `${docType} ` : ""}${sensitive ? p.documentNumber : maskDocument(p.documentNumber)}`}
+                />
+                <Field
+                  label="Fecha de nacimiento"
+                  value={sensitive ? `${formatDate(p.birthDate)}${age !== null ? ` (${age} años)` : ""}` : hidden}
+                />
+                <Field label="Correo corporativo" value={p.corporateEmail} />
+                <Field label="Correo personal" value={sensitive ? p.personalEmail : hidden} />
+                <Field label="Celular" value={p.mobile} />
+                <Field label="Extensión" value={p.extension} />
+                <Field label="Sede" value={p.site?.name} />
+                <Field label="Área / proceso" value={p.process?.name} />
+                <Field label="Cargo" value={p.jobTitle} />
+                <Field label="Departamento" value={p.department} />
+                <Field label="Empresa" value={p.company} />
+                <Field label="Jefe inmediato" value={p.bossName} />
+                <Field label="Fecha de ingreso" value={formatDate(p.hireDate)} />
+                <Field label="Tipo de contrato" value={p.contractType} />
+                <Field label="Estado laboral" value={p.employmentStatus} />
+              </dl>
+              <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Salud y contacto de emergencia</h3>
+              <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+                <Field label="Grupo sanguíneo (RH)" value={sensitive ? p.bloodType : hidden} />
+                <Field label="EPS / ARL" value={[p.eps, p.arl].filter(Boolean).join(" · ")} />
+                <Field label="Contacto de emergencia" value={sensitive ? p.emergencyContact : hidden} />
+                <Field label="Teléfono de emergencia" value={sensitive ? p.emergencyPhone : hidden} />
+                <div className="sm:col-span-2">
+                  <Field label="Restricciones / recomendaciones médicas" value={sensitive ? p.medicalRestrictions : hidden} />
+                </div>
+              </dl>
+              <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Tallas de dotación</h3>
+              <dl className="mt-3 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                <Field label="Camiseta" value={p.shirtSize} />
+                <Field label="Pantalón" value={p.pantsSize} />
+                <Field label="Botas" value={p.bootSize} />
+                <Field label="Chaqueta" value={p.jacketSize} />
+                <Field label="Chaleco" value={p.vestSize} />
+                <Field label="Casco" value={p.helmetSize} />
+                <Field label="Guantes" value={p.gloveSize} />
+              </dl>
+              {p.notes && <p className="mt-4 whitespace-pre-line border-t border-border pt-4 text-sm text-muted">{p.notes}</p>}
+            </CardBody>
+          </Card>
+          {canTraining && (
+            <Card>
+              <CardHeader
+                title="Formación"
+                description="Historial de capacitaciones y certificados."
+                actions={
+                  user.permissions.has("training.manage") && (
+                    <ButtonLink href={`/brigade/people/${p.id}/training/new`} variant="outline" size="sm">
+                      <Plus className="h-4 w-4" aria-hidden /> Registrar
+                    </ButtonLink>
+                  )
+                }
+              />
+              {records.length === 0 ? (
+                <CardBody className="text-sm text-muted">Sin formación registrada.</CardBody>
+              ) : (
+                <ul className="divide-y divide-border text-sm">
+                  {records.map((r) => {
+                    const exp = r.expiresAt ? expiryISO(r.expiresAt) : null;
+                    const expired = r.status === "APPROVED" && exp !== null && exp < today;
+                    const href = r.session
+                      ? `/brigade/training/${r.session.id}`
+                      : user.permissions.has("training.manage")
+                        ? `/brigade/people/${p.id}/training/${r.id}`
+                        : null;
+                    const title = href ? (
+                      <Link href={href} className="font-medium hover:underline">
+                        {r.course}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">{r.course}</span>
+                    );
+                    return (
+                      <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 sm:px-6">
+                        <div className="min-w-0">
+                          {title}
+                          <span className="block text-xs text-subtle">
+                            {[
+                              formatDate(r.date),
+                              r.hours ? `${r.hours} h` : null,
+                              r.institution,
+                              r.session ? "Capacitación interna" : "Registro manual",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </div>
+                        <span className="flex flex-wrap gap-1">
+                          <Badge tone={RECORD_STATUS_TONES[r.status]}>{RECORD_STATUS_LABELS[r.status]}</Badge>
+                          {exp && (
+                            <Badge tone={expired ? "danger" : "neutral"}>
+                              {expired ? "Venció" : "Vence"} {formatDate(r.expiresAt)}
+                            </Badge>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          )}
+        </div>
         <div className="space-y-6">
           <Card>
             <CardHeader title="Estado y acceso" />
@@ -148,7 +230,9 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
                             m.building && `Edificio ${m.building}`,
                             m.floor && `Piso ${m.floor}`,
                             m.meetingPoint && `Punto de encuentro: ${m.meetingPoint}`,
-                            m.substitute ? `Suplente: ${m.substitute.person.firstName} ${m.substitute.person.lastName}` : m.substituteName && `Suplente: ${m.substituteName}`,
+                            m.substitute
+                              ? `Suplente: ${m.substitute.person.firstName} ${m.substitute.person.lastName}`
+                              : m.substituteName && `Suplente: ${m.substituteName}`,
                           ]
                             .filter(Boolean)
                             .join(" · ");
@@ -173,7 +257,10 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
                         </p>
                       )}
                       {canManageBrigade && (
-                        <Link href={`/brigade/members/${info.slug}/${m.id}`} className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+                        <Link
+                          href={`/brigade/members/${info.slug}/${m.id}`}
+                          className="mt-2 inline-block text-sm font-medium text-primary hover:underline"
+                        >
                           Editar
                         </Link>
                       )}
@@ -183,7 +270,12 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
                 {canManageBrigade && p.active && missingRoles.length > 0 && (
                   <div className="flex flex-col gap-2">
                     {missingRoles.map((r) => (
-                      <ButtonLink key={r} href={`/brigade/members/${BRIGADE_ROLE_INFO[r].slug}/new?person=${p.id}`} variant="outline" size="sm">
+                      <ButtonLink
+                        key={r}
+                        href={`/brigade/members/${BRIGADE_ROLE_INFO[r].slug}/new?person=${p.id}`}
+                        variant="outline"
+                        size="sm"
+                      >
                         <Plus className="h-4 w-4" aria-hidden /> {ADD_LABEL[r]}
                       </ButtonLink>
                     ))}

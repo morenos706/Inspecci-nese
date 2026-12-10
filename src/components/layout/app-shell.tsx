@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Menu, UserCircle2, X } from "lucide-react";
@@ -107,6 +107,12 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
     };
   }, [open]);
 
+  // Mantiene visible la opción activa cuando el menú lateral es más alto que la pantalla.
+  const navRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
+
   return (
     <div className="min-h-dvh lg:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-surface focus:p-2">
@@ -119,7 +125,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
           <Brand />
           <NotificationBell variant="desktop" />
         </div>
-        <div className="flex-1 overflow-y-auto px-3 py-2">
+        <div ref={navRef} className="flex-1 overflow-y-auto px-3 py-2">
           <NavLinks sections={sections} pathname={pathname} />
         </div>
         <UserBox user={user} />
