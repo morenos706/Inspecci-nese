@@ -1,0 +1,62 @@
+# Integración: plataforma única de Brigada y Emergencias
+
+Tres aplicaciones de la Brigada de Emergencias de Prebel pasan a ser **una sola
+plataforma** (un usuario, una clave, una base de datos), sobre la base de
+**Inspecciones** (Next.js + TypeScript + PostgreSQL/Prisma).
+
+| Aplicación actual | Repositorio | Tecnología | Pasa a ser |
+|---|---|---|---|
+| Inspecciones de emergencia | `Inspecci-nese` | Next.js, Prisma, PostgreSQL | Módulo **Inspecciones** (base) |
+| SIGBE (`brigada-client`) | `Brigada` | React + Express, Supabase | Módulo **Brigada** |
+| Bitácora (`brigada-novedades`) | `Bitacora` | PHP, MySQL/Supabase | Módulo **Novedades** |
+
+## Por qué Inspecciones es la base
+
+Ya resuelve lo transversal: roles y permisos por módulo validados en el
+servidor, auditoría, notificaciones (campana + correo con plantillas),
+reportes PDF/Excel, carga masiva, QR, PWA, despliegue en Vercel y paquete de
+instalación para TI. Las otras dos se reescriben como módulos (no se pueden
+"pegar": PHP y Express son otras tecnologías).
+
+## Datos compartidos (una sola fuente)
+
+| Concepto | Inspecciones | SIGBE | Bitácora | Plataforma |
+|---|---|---|---|---|
+| Usuarios y acceso | `users` + roles/permisos | `usuarios` + `roles` (permisos por módulo) | `usuarios` (administrador/operativo + módulos) | `users` + roles con permisos por módulo |
+| Personas de la brigada | usuarios | `brigadistas`, `coordinadores`, `comite` (con hoja de vida) | `personal` (globeros) | **`people`** (una ficha por persona, enlazable a un usuario) + roles en la brigada |
+| Sedes | `sites` | texto libre | texto libre | `sites` |
+| Áreas | `zones` / `processes` | texto libre | `unidades` | `zones` (físicas) y `processes` (organizacionales) |
+| Archivos | `evidences` (S3/Blob/disco) | `documentos` (Supabase Storage) | `archivos` (en la BD) | `evidences` generalizado |
+| Auditoría | `audit_logs` | `auditoria` | `historial_novedades` | `audit_logs` |
+| Notificaciones | `notifications` | `notificaciones` | — | `notifications` |
+
+## Módulos
+
+**Brigada (SIGBE)**: personas (brigadistas, coordinadores de evacuación,
+comité) con hoja de vida (salud, tallas, contacto de emergencia), formación
+(sesiones, participantes, vencimientos de certificados), simulacros y
+participantes, comité (reuniones, actas, compromisos), dotación (inventario,
+movimientos, entregas), cumpleaños, importación desde Excel.
+
+**Novedades (Bitácora)**: novedades con consecutivo, prioridad, responsable,
+estado e historial; firma en pantalla (reporte, cierre, aprobación) con fecha,
+ubicación, IP y huella; Plan Navidad (avistamientos, capturas con fotos,
+entregas de turno firmadas); registro sin conexión con sincronización.
+
+**Conexiones nuevas** al estar juntas:
+- Una novedad de "equipo de emergencia en mal estado" crea un hallazgo con plan de acción.
+- Los brigadistas de la ficha de personas son los mismos que inspeccionan.
+- Formación vencida o dotación pendiente generan notificaciones como los vencimientos de equipos.
+- Tablero único: inspecciones, novedades, simulacros y formación por sede.
+
+## Etapas
+
+| Etapa | Alcance | Estimado |
+|---|---|---|
+| 1. Base común | Menú por módulos, permisos por módulo, personas, identidad Prebel | 1 semana |
+| 2. Brigada | Personas y hojas de vida, formación, simulacros, comité, dotación, importación | 2–3 semanas |
+| 3. Novedades | Novedades con firma, historial, Plan Navidad, modo sin conexión | 2–3 semanas |
+| 4. Migración y cierre | Paso de datos reales de SIGBE y Bitácora, conexiones entre módulos, tablero único, retiro de las apps antiguas | 1 semana |
+
+Las aplicaciones actuales siguen funcionando hasta que cada módulo esté
+probado y sus datos migrados.
