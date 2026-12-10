@@ -362,3 +362,23 @@ celular pedirá permiso para usar la cámara: deben **permitirlo**.
 | No inicia la sesión tras actualizar | Borra las cookies del sitio; las sesiones se conservan en la base de datos |
 | Ver el estado de los servicios | `docker compose -f docker-compose.prod.yml ps` |
 | `required variable ... is missing a value` al ejecutar `ps` o `logs` | Compose busca las variables en `.env`: crea el acceso directo `ln -sf .env.production .env` (o agrega `--env-file .env.production` a cada comando) |
+
+## Anexo — Despliegue en Vercel
+
+Proyecto `inspecciones-emergencia` (https://inspecciones-emergencia.vercel.app),
+conectado al repositorio: cada `git push` a la rama de producción publica una
+versión nueva.
+
+- **Base de datos**: Prisma Postgres (integración de Vercel, `DATABASE_URL`).
+  Las migraciones y la cuenta de Super Administrador se aplican en el build
+  (`vercel.json` → `prisma migrate deploy && prisma db seed && next build`).
+- **Fotos**: Vercel Blob **privado** (`STORAGE_DRIVER=vercel-blob`,
+  `BLOB_READ_WRITE_TOKEN` lo inyecta Vercel). Límite por archivo: 4 MB
+  (`UPLOAD_MAX_MB=4`, límite de solicitud de Vercel).
+- **Tareas programadas**: Cron de Vercel, diario a las 6:00 a. m. (Bogotá) sobre
+  `/api/cron/run` con `CRON_SECRET`. `INTERNAL_SCHEDULER=false`: los correos se
+  envían al terminar la acción que los genera.
+- **Correo**: agregar en *Settings → Environment Variables* `SMTP_HOST`,
+  `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` y volver a desplegar.
+- El plan Hobby es para uso personal o no comercial; para uso empresarial,
+  plan Pro o el servidor propio (`docs/INSTALACION.md`).
