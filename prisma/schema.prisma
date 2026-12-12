@@ -120,6 +120,13 @@ enum MemberStatus {
   SUSPENDED
 }
 
+enum CommitmentStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
 enum DrillStatus {
   PROGRAMMED
   DONE
@@ -189,28 +196,30 @@ model User {
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
 
-  responsibleElements    Element[]         @relation("ElementResponsible")
-  inspections            Inspection[]      @relation("InspectionInspector")
-  inspectionsReviewed    Inspection[]      @relation("InspectionReviewer")
-  findingsResponsible    Finding[]         @relation("FindingResponsible")
-  findingsCreated        Finding[]         @relation("FindingCreatedBy")
-  findingsVerified       Finding[]         @relation("FindingVerifiedBy")
-  findingsClosed         Finding[]         @relation("FindingClosedBy")
-  actionPlansResponsible ActionPlan[]      @relation("ActionPlanResponsible")
-  actionPlansCreated     ActionPlan[]      @relation("ActionPlanCreatedBy")
-  actionPlansSolved      ActionPlan[]      @relation("ActionPlanSolvedBy")
-  actionPlansVerified    ActionPlan[]      @relation("ActionPlanVerifiedBy")
-  actionPlansClosed      ActionPlan[]      @relation("ActionPlanClosedBy")
+  responsibleElements    Element[]          @relation("ElementResponsible")
+  inspections            Inspection[]       @relation("InspectionInspector")
+  inspectionsReviewed    Inspection[]       @relation("InspectionReviewer")
+  findingsResponsible    Finding[]          @relation("FindingResponsible")
+  findingsCreated        Finding[]          @relation("FindingCreatedBy")
+  findingsVerified       Finding[]          @relation("FindingVerifiedBy")
+  findingsClosed         Finding[]          @relation("FindingClosedBy")
+  actionPlansResponsible ActionPlan[]       @relation("ActionPlanResponsible")
+  actionPlansCreated     ActionPlan[]       @relation("ActionPlanCreatedBy")
+  actionPlansSolved      ActionPlan[]       @relation("ActionPlanSolvedBy")
+  actionPlansVerified    ActionPlan[]       @relation("ActionPlanVerifiedBy")
+  actionPlansClosed      ActionPlan[]       @relation("ActionPlanClosedBy")
   actionPlanEvents       ActionPlanEvent[]
   evidences              Evidence[]
   notifications          Notification[]
   auditLogs              AuditLog[]
   settingsUpdated        SystemSetting[]
-  person                 Person?           @relation("PersonUser")
-  peopleCreated          Person[]          @relation("PersonCreatedBy")
+  person                 Person?            @relation("PersonUser")
+  peopleCreated          Person[]           @relation("PersonCreatedBy")
   trainingSessions       TrainingSession[]
   trainingRecords        TrainingRecord[]
   drills                 Drill[]
+  committeeMeetings      CommitteeMeeting[]
+  commitmentsCreated     Commitment[]
 
   @@index([active, deletedAt])
   @@map("users")
@@ -444,6 +453,8 @@ model Person {
   trainingRecords        TrainingRecord[]
   trainingParticipations TrainingParticipant[]
   drillParticipations    DrillParticipant[]
+  meetingAttendances     MeetingAttendee[]
+  commitments            Commitment[]
 
   @@index([lastName, firstName])
   @@index([siteId, active])
@@ -1086,4 +1097,73 @@ model DrillParticipant {
   @@unique([drillId, personId])
   @@index([personId])
   @@map("drill_participants")
+}
+
+// -----------------------------------------------------------------------------
+// Comité de emergencias: reuniones (actas) y compromisos
+// -----------------------------------------------------------------------------
+
+model CommitteeMeeting {
+  id            String   @id @default(cuid())
+  number        Int      @unique @default(autoincrement())
+  date          DateTime // día calendario a las 12:00 UTC
+  time          String? // HH:MM
+  type          String   @default("Ordinaria") // Ordinaria, Extraordinaria
+  topic         String
+  place         String?
+  minutesNumber String?  @unique // número de acta
+  attendeesText String? // asistentes externos o texto migrado de SIGBE
+  agenda        String? // desarrollo / orden del día
+  conclusions   String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  createdBy   User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  attendees   MeetingAttendee[]
+  commitments Commitment[]
+
+  @@index([date])
+  @@map("committee_meetings")
+}
+
+model MeetingAttendee {
+  id        String   @id @default(cuid())
+  meetingId String
+  personId  String
+  attended  Boolean?
+  createdAt DateTime @default(now())
+
+  meeting CommitteeMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  person  Person           @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  @@unique([meetingId, personId])
+  @@index([personId])
+  @@map("meeting_attendees")
+}
+
+model Commitment {
+  id              String           @id @default(cuid())
+  number          Int              @unique @default(autoincrement())
+  description     String
+  meetingId       String?
+  responsibleId   String? // persona responsable
+  responsibleName String? // responsable externo o texto migrado
+  dueDate         DateTime?
+  status          CommitmentStatus @default(PENDING)
+  progress        Int              @default(0) // 0–100
+  followUp        String?
+  closedOn        DateTime?
+  createdById     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  meeting     CommitteeMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  responsible Person?           @relation(fields: [responsibleId], references: [id], onDelete: Restrict)
+  createdBy   User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status, dueDate])
+  @@index([responsibleId])
+  @@index([meetingId])
+  @@map("commitments")
 }

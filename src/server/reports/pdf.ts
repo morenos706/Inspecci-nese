@@ -53,6 +53,11 @@ export class PdfBuilder {
     const replacements: Record<string, string> = { "≥": ">=", "≤": "<=", "✓": "OK", "→": "->", "–": "-", " ": " " };
     let out = "";
     for (const ch of text.replace(/\r/g, "")) {
+      // Los saltos de línea se conservan: `wrap` los usa para separar párrafos.
+      if (ch === "\n") {
+        out += ch;
+        continue;
+      }
       let s = this.charCache.get(ch);
       if (s === undefined) {
         s = replacements[ch] ?? ch;

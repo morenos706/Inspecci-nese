@@ -98,3 +98,12 @@ probado y sus datos migrados.
   informe PDF con firmas, participación en la hoja de vida e indicadores del
   plan anual. Permisos `drills.read` / `drills.manage`; los roles existentes
   los reciben automáticamente al desplegar (lotes de permisos del seed).
+- 2d ✅ Comité: reuniones con número de acta consecutivo (ACTA-AAAA-NNN,
+  único), tipo, lugar, desarrollo y conclusiones; los integrantes activos del
+  comité quedan convocados al registrar la reunión, la asistencia se marca en
+  lista de chequeo y se pueden agregar invitados; acta en PDF con quórum,
+  asistencia, compromisos y firmas. Compromisos con responsable (persona o
+  externo), reunión de origen, fecha límite, estado, avance y seguimiento
+  (cumplido = 100 % con fecha de cierre; vencido si sigue abierto después de
+  la fecha límite), resumen de abiertos / vencidos / cumplimiento y
+  compromisos en la hoja de vida. Permisos `committee.read` / `committee.manage`.

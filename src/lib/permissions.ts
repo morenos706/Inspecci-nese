@@ -74,6 +74,8 @@ export const PERMISSIONS = {
   "training.manage": { module: "Brigada", description: "Programar capacitaciones, registrar asistencia y formación" },
   "drills.read": { module: "Brigada", description: "Consultar simulacros y actividades de emergencia" },
   "drills.manage": { module: "Brigada", description: "Programar simulacros, registrar participantes, resultados y evidencias" },
+  "committee.read": { module: "Brigada", description: "Consultar reuniones, actas y compromisos del comité" },
+  "committee.manage": { module: "Brigada", description: "Registrar reuniones y actas del comité y gestionar compromisos" },
 
   // Indicadores
   "dashboard.view": { module: "Indicadores", description: "Consultar dashboard" },
@@ -128,6 +130,7 @@ export const SYSTEM_ROLES = {
       "brigade.read",
       "training.read",
       "drills.read",
+      "committee.read",
     ],
   },
   ACTION_OWNER: {
@@ -150,6 +153,7 @@ export const SYSTEM_ROLES = {
       "brigade.read",
       "training.read",
       "drills.read",
+      "committee.read",
     ],
   },
   BRIGADE_COORDINATOR: {
@@ -165,6 +169,8 @@ export const SYSTEM_ROLES = {
       "training.manage",
       "drills.read",
       "drills.manage",
+      "committee.read",
+      "committee.manage",
       "elements.read.all",
       "inspections.read.all",
       "dashboard.view",
@@ -175,7 +181,7 @@ export const SYSTEM_ROLES = {
   EVAC_COORDINATOR: {
     name: "Coordinador de evacuación",
     description: "Consulta la brigada y gestiona su zona de evacuación",
-    permissions: ["people.read", "brigade.read", "training.read", "drills.read", "drills.manage"],
+    permissions: ["people.read", "brigade.read", "training.read", "drills.read", "drills.manage", "committee.read"],
   },
 } as const satisfies Record<
   string,
@@ -198,6 +204,15 @@ export const ROLE_PERMISSION_GRANTS: { id: string; grants: Partial<Record<System
       VIEWER: ["drills.read"],
       BRIGADE_COORDINATOR: ["drills.read", "drills.manage"],
       EVAC_COORDINATOR: ["drills.read", "drills.manage"],
+    },
+  },
+  {
+    id: "2026-12-committee",
+    grants: {
+      PROCESS_OWNER: ["committee.read"],
+      VIEWER: ["committee.read"],
+      BRIGADE_COORDINATOR: ["committee.read", "committee.manage"],
+      EVAC_COORDINATOR: ["committee.read"],
     },
   },
 ];

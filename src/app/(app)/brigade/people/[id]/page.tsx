@@ -23,6 +23,8 @@ import { memberships } from "@/server/services/brigade.service";
 import { personRecords } from "@/server/services/training.service";
 import { personDrills } from "@/server/services/drills.service";
 import { DRILL_STATUS_LABELS } from "@/lib/drills";
+import { personCommitments } from "@/server/services/committee.service";
+import { COMMITMENT_STATUS_LABELS, COMMITMENT_STATUS_TONES, isCommitmentOverdue } from "@/lib/committee";
 import { RECORD_STATUS_LABELS, RECORD_STATUS_TONES } from "@/lib/training";
 import { expiryISO } from "@/lib/expiry";
 import { canSeeSensitive, getPerson, maskDocument } from "@/server/services/people.service";
@@ -57,6 +59,8 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
   const records = canTraining ? await personRecords(p.id) : [];
   const canDrills = user.permissions.has("drills.read") || user.permissions.has("drills.manage");
   const drills = canDrills ? await personDrills(p.id) : [];
+  const canCommittee = user.permissions.has("committee.read") || user.permissions.has("committee.manage");
+  const commitments = canCommittee ? await personCommitments(p.id) : [];
   const sensitive = canSeeSensitive(user);
   const hidden = <span className="text-subtle">Restringido</span>;
   const docType = p.documentType
@@ -216,6 +220,30 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
                   ))}
                 </ul>
               )}
+            </Card>
+          )}
+          {canCommittee && commitments.length > 0 && (
+            <Card>
+              <CardHeader title="Compromisos del comité" description="Tareas a cargo de la persona." />
+              <ul className="divide-y divide-border text-sm">
+                {commitments.map((c) => {
+                  const overdue = isCommitmentOverdue({ status: c.status, dueDate: c.dueDate ? expiryISO(c.dueDate) : null }, today);
+                  return (
+                    <li key={c.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 sm:px-6">
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/brigade/committee/commitments/${c.id}`} className="font-medium hover:underline">
+                          {c.description}
+                        </Link>
+                        <span className="block text-xs text-subtle">{[c.dueDate && `Vence ${formatDate(c.dueDate)}`, `${c.progress} %`].filter(Boolean).join(" · ")}</span>
+                      </div>
+                      <span className="flex gap-1">
+                        <Badge tone={COMMITMENT_STATUS_TONES[c.status]}>{COMMITMENT_STATUS_LABELS[c.status]}</Badge>
+                        {overdue && <Badge tone="danger">Vencido</Badge>}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             </Card>
           )}
         </div>
