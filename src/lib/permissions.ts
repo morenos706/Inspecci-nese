@@ -84,6 +84,12 @@ export const PERMISSIONS = {
     module: "Novedades",
     description: "Editar cualquier novedad, anular, aprobar con firma y administrar los tipos de novedad",
   },
+  "christmas.read": { module: "Novedades", description: "Consultar el Plan Navidad: tablero, registros, entregas de turno e informe" },
+  "christmas.register": { module: "Novedades", description: "Registrar avistamientos, capturas y entregas de turno del Plan Navidad" },
+  "christmas.manage": {
+    module: "Novedades",
+    description: "Anular registros y entregas del Plan Navidad y registrar entregas de turno atrasadas",
+  },
 
   // Indicadores
   "dashboard.view": { module: "Indicadores", description: "Consultar dashboard" },
@@ -117,6 +123,8 @@ export const SYSTEM_ROLES = {
       "evidences.upload",
       "incidents.read",
       "incidents.create",
+      "christmas.read",
+      "christmas.register",
     ],
   },
   PROCESS_OWNER: {
@@ -143,6 +151,7 @@ export const SYSTEM_ROLES = {
       "committee.read",
       "equipment.read",
       "incidents.read",
+      "christmas.read",
     ],
   },
   ACTION_OWNER: {
@@ -168,6 +177,7 @@ export const SYSTEM_ROLES = {
       "committee.read",
       "equipment.read",
       "incidents.read",
+      "christmas.read",
     ],
   },
   LEADER: {
@@ -203,6 +213,9 @@ export const SYSTEM_ROLES = {
       "incidents.read",
       "incidents.create",
       "incidents.manage",
+      "christmas.read",
+      "christmas.register",
+      "christmas.manage",
       "elements.read.all",
       "inspections.read.all",
       "dashboard.view",
@@ -223,6 +236,8 @@ export const SYSTEM_ROLES = {
       "equipment.read",
       "incidents.read",
       "incidents.create",
+      "christmas.read",
+      "christmas.register",
     ],
   },
 } as const satisfies Record<
@@ -293,6 +308,16 @@ export const ROLE_PERMISSION_GRANTS: { id: string; grants: Partial<Record<System
       VIEWER: ["incidents.read"],
       BRIGADE_COORDINATOR: ["incidents.read", "incidents.create", "incidents.manage"],
       EVAC_COORDINATOR: ["incidents.read", "incidents.create"],
+    },
+  },
+  {
+    id: "2026-12-christmas",
+    grants: {
+      INSPECTOR: ["christmas.read", "christmas.register"],
+      PROCESS_OWNER: ["christmas.read"],
+      VIEWER: ["christmas.read"],
+      BRIGADE_COORDINATOR: ["christmas.read", "christmas.register", "christmas.manage"],
+      EVAC_COORDINATOR: ["christmas.read", "christmas.register"],
     },
   },
 ];

@@ -121,7 +121,7 @@ export default async function IncidentsPage({ searchParams }: PageProps<"/incide
               ),
             },
             { key: "date", header: "Fecha", cell: (n) => formatDateTime(n.occurredAt) },
-            { key: "process", header: "Proceso", hideOnMobile: true, cell: (n) => [n.process.name, n.site?.name].filter(Boolean).join(" · ") },
+            { key: "process", header: "Proceso", hideOnMobile: true, cell: (n) => [n.process?.name, n.site?.name].filter(Boolean).join(" · ") },
             { key: "responsible", header: "Responsable", hideOnMobile: true, cell: (n) => n.responsible.name },
             {
               key: "status",

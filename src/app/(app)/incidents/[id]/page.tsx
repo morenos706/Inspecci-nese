@@ -128,7 +128,7 @@ export default async function IncidentPage({ params, searchParams }: PageProps<"
               <dl className="grid gap-4 text-sm sm:grid-cols-2">
                 <Field label="Fecha y hora" value={formatDateTime(n.occurredAt)} />
                 <Field label="Tipo de novedad" value={n.category.name} />
-                <Field label="Proceso / área" value={n.process.name} />
+                <Field label="Proceso / área" value={n.process?.name ?? "—"} />
                 <Field label="Sede" value={n.site?.name} />
                 <Field label="Responsable" value={n.responsible.name} />
                 <Field label="Registrada por" value={`${n.createdBy.name} · ${formatDateTime(n.createdAt)}`} />

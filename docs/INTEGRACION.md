@@ -153,6 +153,31 @@ probado y sus datos migrados.
   firmar el cierre y al aprobar. Permisos `incidents.read` /
   `incidents.create` / `incidents.manage` (lote `2026-12-incidents`);
   quien solo registra ve las novedades que registró o tiene a cargo.
+- 3b ✅ Plan Navidad (vigilancia de globos, del 27 de noviembre al 11 de
+  enero): avistamientos (`AV-`) y capturas (`CG-`) con sede, puesto,
+  dirección, cantidad, estado, trayectoria, lugar de caída, conato de
+  incendio, acción tomada, hasta 3 fotos (JPEG/PNG/WebP, ≤ 2,5 MB, la
+  captura exige foto) y ubicación del dispositivo; se aceptan registros de
+  hasta 3 días atrás. Cada captura crea una novedad solucionada («Captura de
+  globo», prioridad alta si hubo fuego) y un conato avisa a los
+  coordinadores. Entregas de turno (`ET-`) por puesto y turno (6–14, 14–22,
+  22–6) con viento, lluvia, estado de red contraincendio, radio y linterna
+  (una novedad exige descripción), dos firmas manuscritas (entrega y
+  recibe, personas distintas), registros del turno incluidos y sello
+  HMAC-SHA256 sobre todo el contenido (Vigente / Alterada / Migrada). Solo
+  se entrega en la ventana del turno (30 min antes del cierre a 2 h
+  después), una vez por puesto y turno; `christmas.manage` puede registrar
+  entregas tardías de hasta 7 días. Cada entrega crea una novedad «Entrega
+  de turno» y avisa si hay equipos con novedad. Tablero con turnos por
+  entregar, indicadores, globos por día / hora / dirección / sede / turno y
+  galería de capturas; listados con Excel/PDF, constancia PDF de la entrega
+  e informe PDF con resumen ejecutivo (nivel de riesgo, alertas y
+  recomendaciones, como el de la Bitácora). Anular un registro anula su
+  novedad; anular una entrega libera sus registros. Permisos
+  `christmas.read` / `christmas.register` / `christmas.manage` (lote
+  `2026-12-christmas`). Migración `20261218090000_christmas_plan` (el
+  proceso de una novedad pasa a ser opcional). Los campos `clientId` y
+  `offline` quedan listos para el modo sin conexión (3c).
 
 ### Ajustes solicitados (diciembre 2026)
 

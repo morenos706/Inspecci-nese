@@ -20,7 +20,7 @@ const ACTIVE_MEMBER: Prisma.PersonWhereInput = {
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 /** Usuarios activos con alguno de los permisos (los administradores los tienen todos). */
-async function usersWith(...codes: PermissionCode[]): Promise<string[]> {
+export async function usersWith(...codes: PermissionCode[]): Promise<string[]> {
   const users = await db.user.findMany({
     where: {
       active: true,

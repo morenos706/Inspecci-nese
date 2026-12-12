@@ -20,7 +20,7 @@ export interface IncidentFormValues {
   id: string;
   occurredAt: string; // YYYY-MM-DDTHH:mm (hora local)
   siteId: string | null;
-  processId: string;
+  processId: string | null;
   categoryId: string;
   description: string;
   priority: Priority;

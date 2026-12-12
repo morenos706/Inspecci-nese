@@ -257,6 +257,8 @@ model User {
   incidentsCreated       Incident[]          @relation("IncidentCreatedBy")
   incidentsUpdated       Incident[]          @relation("IncidentUpdatedBy")
   incidentSignatures     IncidentSignature[]
+  xmasRecords            XmasRecord[]
+  xmasHandovers          XmasHandover[]
 
   @@index([active, deletedAt])
   @@map("users")
@@ -404,6 +406,8 @@ model Site {
   findings         Finding[]
   people           Person[]
   incidents        Incident[]
+  xmasRecords      XmasRecord[]
+  xmasHandovers    XmasHandover[]
   trainingSessions TrainingSession[]
   drills           Drill[]
 
@@ -1302,7 +1306,7 @@ model Incident {
   number        Int            @unique @default(autoincrement()) // NOV-000123
   occurredAt    DateTime
   siteId        String?
-  processId     String // unidad / área
+  processId     String? // unidad / área (vacío en las novedades automáticas del Plan Navidad)
   categoryId    String
   description   String
   priority      Priority       @default(MEDIUM)
@@ -1318,13 +1322,15 @@ model Incident {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
-  site        Site?               @relation(fields: [siteId], references: [id], onDelete: Restrict)
-  process     Process             @relation(fields: [processId], references: [id], onDelete: Restrict)
-  category    IncidentCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  responsible User                @relation("IncidentResponsible", fields: [responsibleId], references: [id], onDelete: Restrict)
-  createdBy   User                @relation("IncidentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy   User?               @relation("IncidentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  signatures  IncidentSignature[]
+  site          Site?               @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  process       Process?            @relation(fields: [processId], references: [id], onDelete: Restrict)
+  category      IncidentCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  responsible   User                @relation("IncidentResponsible", fields: [responsibleId], references: [id], onDelete: Restrict)
+  createdBy     User                @relation("IncidentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy     User?               @relation("IncidentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  signatures    IncidentSignature[]
+  xmasRecords   XmasRecord[]
+  xmasHandovers XmasHandover[]
 
   @@index([occurredAt])
   @@index([voided, status])
@@ -1362,4 +1368,140 @@ model IncidentSignature {
   @@index([incidentId, type, signedAt])
   @@index([userId])
   @@map("incident_signatures")
+}
+
+// ---------------------------------------------------------------------------
+// Plan Navidad: vigilancia de globos (avistamientos, capturas y entregas de turno)
+// ---------------------------------------------------------------------------
+
+enum XmasKind {
+  SIGHTING // avistamiento
+  CAPTURE // captura
+}
+
+enum XmasShift {
+  S06_14
+  S14_22
+  S22_06
+}
+
+enum XmasEquipmentCheck {
+  OK
+  ISSUE
+  NOT_APPLICABLE
+}
+
+model XmasRecord {
+  id           String    @id @default(cuid())
+  number       Int       @unique @default(autoincrement()) // AV-000001 / CG-000001
+  kind         XmasKind
+  occurredAt   DateTime
+  shiftDate    DateTime  @db.Date // fecha en que empezó el turno
+  shift        XmasShift
+  siteId       String
+  post         String // puesto de observación
+  reporterName String
+  direction    String? // N, NE, E, SE, S, SO, O, NO
+  quantity     Int       @default(1)
+  balloonState String? // LIT / OFF (avistamiento)
+  trajectory   String? // MOVING_AWAY / OVERFLIES / FALLS_NEAR / FALLS_INSIDE
+  landingPlace String? // captura
+  captureState String? // WICK_LIT / OFF / BURNING
+  fireStarted  Boolean   @default(false) // conato de incendio
+  actionTaken  String?
+  observations String?
+  latitude     Decimal?  @db.Decimal(9, 6)
+  longitude    Decimal?  @db.Decimal(9, 6)
+  accuracyM    Int?
+  ip           String?
+  clientId     String?   @unique // UUID del teléfono (evita duplicados al reintentar)
+  offline      Boolean   @default(false)
+  handoverId   String?
+  incidentId   String?
+  voided       Boolean   @default(false)
+  voidReason   String?
+  legacyId     Int?      @unique
+  createdById  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  site      Site          @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  handover  XmasHandover? @relation(fields: [handoverId], references: [id], onDelete: SetNull)
+  incident  Incident?     @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  createdBy User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  photos    XmasPhoto[]
+
+  @@index([occurredAt])
+  @@index([shiftDate, shift, siteId])
+  @@index([voided, kind])
+  @@index([handoverId])
+  @@map("xmas_records")
+}
+
+model XmasPhoto {
+  id         String   @id @default(cuid())
+  recordId   String
+  storageKey String
+  mimeType   String
+  size       Int
+  sha256     String
+  createdAt  DateTime @default(now())
+
+  record XmasRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([recordId])
+  @@map("xmas_photos")
+}
+
+// Entrega de turno de un puesto, firmada a mano por quien entrega y quien recibe.
+model XmasHandover {
+  id                String             @id @default(cuid())
+  number            Int                @unique @default(autoincrement()) // ET-000001
+  shiftDate         DateTime           @db.Date
+  shift             XmasShift
+  siteId            String
+  post              String
+  deliverName       String
+  receiverName      String
+  companion         String?
+  wind              String // CALM / MODERATE / STRONG
+  rain              String // DRY / DRIZZLE / RAIN
+  extinguisher      XmasEquipmentCheck
+  radio             XmasEquipmentCheck
+  flashlight        XmasEquipmentCheck
+  notes             String?
+  totalSightings    Int                @default(0)
+  totalBalloons     Int                @default(0)
+  totalCaptures     Int                @default(0)
+  recordIds         String[]           @default([]) // registros firmados en la entrega (forman parte del sello)
+  deliverStrokeKey  String?
+  deliverStrokeSha  String
+  receiverStrokeKey String?
+  receiverStrokeSha String
+  signedAt          DateTime
+  latitude          Decimal?           @db.Decimal(9, 6)
+  longitude         Decimal?           @db.Decimal(9, 6)
+  accuracyM         Int?
+  ip                String?
+  userAgent         String?
+  contentHash       String
+  seal              String
+  legacy            Boolean            @default(false) // sellada por la Bitácora
+  clientId          String?            @unique
+  offline           Boolean            @default(false)
+  incidentId        String?
+  voided            Boolean            @default(false)
+  voidReason        String?
+  legacyId          Int?               @unique
+  createdById       String
+  createdAt         DateTime           @default(now())
+
+  site      Site         @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  incident  Incident?    @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  createdBy User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  records   XmasRecord[]
+
+  @@index([shiftDate, shift, siteId])
+  @@index([voided])
+  @@map("xmas_handovers")
 }

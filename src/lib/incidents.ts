@@ -106,7 +106,7 @@ export function signedContent(n: {
   number: number;
   occurredAt: Date;
   siteId: string | null;
-  processId: string;
+  processId: string | null;
   categoryId: string;
   description: string;
   priority: string;

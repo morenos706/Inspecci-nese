@@ -1,11 +1,12 @@
 import "server-only";
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { db } from "@/server/db";
 import { env } from "@/lib/env";
 import { audit, diff } from "@/server/audit";
 import type { CurrentUser } from "@/server/auth/current-user";
 import { AuthorizationError, DomainError, NotFoundError, ValidationError } from "@/server/errors";
 import { storage } from "@/server/storage";
+import { coord, readStored, sameHex, sealOf, sha256 } from "@/server/seal";
 import type { IncidentSignatureType, Prisma } from "@/generated/prisma/client";
 import {
   canEditIncident,
@@ -46,13 +47,6 @@ const actor = (user: CurrentUser) => ({ id: user.id, canManage: canManageInciden
 // Sellos de las firmas
 // ---------------------------------------------------------------------------
 
-function signatureKey(): Buffer {
-  const secret = env.SIGNATURE_SECRET || `incident-signature:${env.AUTH_SECRET}`;
-  return createHash("sha256").update(secret).digest();
-}
-
-const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
-
 type IncidentContent = Parameters<typeof signedContent>[0];
 export const contentHash = (n: IncidentContent) => sha256(signedContent(n));
 
@@ -72,9 +66,6 @@ interface SealFields {
   locationStatus: string;
 }
 
-/** Coordenada con 6 decimales fijos: la BD (Decimal) devuelve "6.2442" para lo que se selló como "6.244200". */
-const coord = (v: string | null) => (v === null ? "" : Number(v).toFixed(6));
-
 function computeSeal(f: SealFields): string {
   const payload = JSON.stringify([
     f.incidentId,
@@ -91,21 +82,7 @@ function computeSeal(f: SealFields): string {
     f.accuracyM ?? "",
     f.locationStatus,
   ]);
-  return createHmac("sha256", signatureKey()).update(payload).digest("hex");
-}
-
-function sameHex(a: string, b: string) {
-  const x = Buffer.from(a, "hex");
-  const y = Buffer.from(b, "hex");
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-
-async function readStroke(key: string): Promise<Uint8Array | null> {
-  const object = await storage()
-    .get(key)
-    .catch(() => null);
-  if (!object) return null;
-  return new Uint8Array(await new Response(object.body).arrayBuffer());
+  return sealOf(payload);
 }
 
 type SignatureRow = Prisma.IncidentSignatureGetPayload<{ include: { user: { select: { name: true } } } }>;
@@ -135,7 +112,7 @@ async function evaluatedSignatures(incident: IncidentContent, rows: SignatureRow
       );
       let strokeOk = true;
       if (s.strokeKey) {
-        const bytes = await readStroke(s.strokeKey);
+        const bytes = await readStored(s.strokeKey);
         strokeOk = Boolean(bytes) && sha256(bytes!) === s.strokeSha;
       }
       const validity: SignatureValidity = signatureValidity({ legacy: s.legacy, sealOk, strokeOk, contentHash: s.contentHash }, current);
@@ -273,7 +250,7 @@ export async function incidentHistory(id: string) {
   });
 }
 
-export async function incidentFormOptions(current?: { categoryId: string; processId: string; responsibleId: string; siteId: string | null }) {
+export async function incidentFormOptions(current?: { categoryId: string; processId: string | null; responsibleId: string; siteId: string | null }) {
   const [categories, processes, sites, users] = await Promise.all([
     db.incidentCategory.findMany({
       where: { OR: [{ active: true }, ...(current ? [{ id: current.categoryId }] : [])] },
@@ -281,7 +258,7 @@ export async function incidentFormOptions(current?: { categoryId: string; proces
       orderBy: { name: "asc" },
     }),
     db.process.findMany({
-      where: { OR: [{ deletedAt: null, active: true }, ...(current ? [{ id: current.processId }] : [])] },
+      where: { OR: [{ deletedAt: null, active: true }, ...(current?.processId ? [{ id: current.processId }] : [])] },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -312,7 +289,7 @@ function occurredAtFrom(input: IncidentInput): Date {
 }
 
 /** Catálogos activos (o el valor que ya tenía la novedad). */
-async function validateReferences(input: IncidentInput, current?: { categoryId: string; processId: string; responsibleId: string; siteId: string | null }) {
+async function validateReferences(input: IncidentInput, current?: { categoryId: string; processId: string | null; responsibleId: string; siteId: string | null }) {
   const errors: Record<string, string[]> = {};
   const [category, process, site, responsible] = await Promise.all([
     db.incidentCategory.findFirst({ where: { id: input.categoryId, OR: [{ active: true }, { id: current?.categoryId ?? "" }] }, select: { id: true } }),
@@ -346,7 +323,7 @@ function values(input: IncidentInput, occurredAt: Date) {
     observations: input.observations ?? null,
   };
 }
-const comparable = (v: ReturnType<typeof values>) => ({ ...v, occurredAt: v.occurredAt.toISOString() });
+const comparable = (v: Omit<ReturnType<typeof values>, "processId"> & { processId: string | null }) => ({ ...v, occurredAt: v.occurredAt.toISOString() });
 
 export async function createIncident(input: IncidentInput, ctx: ServiceContext) {
   if (!ctx.user.permissions.has("incidents.create") && !canManageIncidents(ctx.user)) throw new AuthorizationError();
@@ -571,7 +548,7 @@ export async function signatureImage(signatureId: string, user: CurrentUser) {
   if (!s?.strokeKey) throw new NotFoundError("La firma no existe.");
   const visible = await db.incident.count({ where: { AND: [{ id: s.incidentId }, scopeWhere(user)] } });
   if (!visible) throw new NotFoundError("La firma no existe.");
-  const bytes = await readStroke(s.strokeKey);
+  const bytes = await readStored(s.strokeKey);
   if (!bytes) throw new NotFoundError("La imagen de la firma no se encuentra.");
   return bytes;
 }
@@ -640,7 +617,7 @@ export async function incidentIndicators(user: CurrentUser, from: string, to: st
     return m;
   };
   const byCategory = count((r) => r.categoryId);
-  const byProcess = count((r) => r.processId);
+  const byProcess = count((r) => r.processId ?? "");
   const byMonth = count((r) => localDateTimeInput(r.occurredAt, env.APP_TIMEZONE).slice(0, 7));
   const months: string[] = [];
   for (let m = from.slice(0, 7); m <= to.slice(0, 7); ) {

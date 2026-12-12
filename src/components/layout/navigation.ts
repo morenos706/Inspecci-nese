@@ -13,6 +13,7 @@ import {
   Siren,
   NotebookPen,
   NotebookTabs,
+  TreePine,
   Shirt,
   Gauge,
   ListTodo,
@@ -113,6 +114,7 @@ export const NAVIGATION: NavSection[] = [
     title: "Novedades",
     items: [
       { href: "/incidents", label: "Novedades", icon: NotebookTabs, anyOf: ["incidents.read", "incidents.create", "incidents.manage"] },
+      { href: "/christmas", label: "Plan Navidad", icon: TreePine, anyOf: ["christmas.read", "christmas.register", "christmas.manage"] },
     ],
   },
   {

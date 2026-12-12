@@ -38,6 +38,7 @@ export function notificationTone(type: string, title = ""): NotificationTone {
     case "commitment.overdue":
     case "training.certificate_expired":
     case "incident.critical":
+    case "christmas.fire":
       return "danger";
     case "action_plan.due_soon":
     case "element.expiry_soon":
@@ -49,6 +50,7 @@ export function notificationTone(type: string, title = ""): NotificationTone {
     case "training.pending_digest":
     case "brigade.status_change":
     case "incident.closure_signed":
+    case "christmas.equipment":
       return "warning";
     case "action_plan.verified":
     case "action_plan.closed":
