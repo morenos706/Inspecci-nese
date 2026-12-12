@@ -116,4 +116,4 @@ ORDER BY f.priority, p."dueDate";
 ```
 
 Para abrir la consola SQL en el servidor:
-`docker compose -f docker-compose.prod.yml exec postgres psql -U inspecciones -d inspecciones`
+`docker compose -f deploy/docker-compose.prod.yml exec postgres psql -U inspecciones -d inspecciones`

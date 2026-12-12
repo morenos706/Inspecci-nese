@@ -1,5 +1,5 @@
 # Variante: HTTPS con el certificado de la empresa (ver Caddyfile.certificado y certs/LEEME.txt).
-#   docker compose -f docker-compose.prod.yml -f docker-compose.certificado.yml up -d --build
+#   docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.certificado.yml up -d --build
 services:
   caddy:
     volumes:

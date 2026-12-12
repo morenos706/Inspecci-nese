@@ -56,7 +56,7 @@ export function mailConfigSummary() {
 /** Envía un correo de prueba y devuelve el error real si falla (no lo oculta). */
 export async function sendTestMail(message: MailMessage): Promise<{ ok: true } | { ok: false; error: string }> {
   const t = getTransporter();
-  if (!t) return { ok: false, error: "SMTP_HOST está vacío en .env.production" };
+  if (!t) return { ok: false, error: "SMTP_HOST está vacío en la configuración del servidor" };
   try {
     await t.verify();
     await t.sendMail({ from: env.MAIL_FROM, ...message });

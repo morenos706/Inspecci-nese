@@ -33,6 +33,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.production.example
 
 # vercel
 .vercel
@@ -46,12 +47,11 @@ next-env.d.ts
 
 # archivos subidos en desarrollo (STORAGE_DRIVER=local)
 /.storage/
-!.env.production.example
 /backups/
 
 # certificados HTTPS de la empresa
-/certs/*
-!/certs/LEEME.txt
+/deploy/certs/*
+!/deploy/certs/LEEME.txt
 
 # paquetes de entrega e imágenes exportadas
 /dist/

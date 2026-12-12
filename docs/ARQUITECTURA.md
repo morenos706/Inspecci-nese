@@ -115,7 +115,9 @@ worker si en el futuro aparece una app nativa o integraciones pesadas.
 │   └── proxy.ts               Redirección optimista a /login (Next 16: antes "middleware")
 ├── tests/unit/                Vitest
 ├── docs/                      Documentación
-├── Dockerfile  docker-compose.yml  docker-compose.prod.yml
+├── deploy/                    Servidor propio: docker-compose.prod.yml y variantes HTTPS, Caddyfile, certs/, .env.production.example
+├── scripts/                   Respaldo, restauración, paquete de entrega, imágenes sin internet
+├── Dockerfile  docker-compose.yml (desarrollo)  vercel.json
 └── .env.example
 ```
 

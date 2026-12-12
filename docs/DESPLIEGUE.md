@@ -3,6 +3,9 @@
 > **¿Instalación en un servidor propio de la empresa (sin nube)?** Usa la guía
 > para TI [`INSTALACION.md`](INSTALACION.md). Este documento cubre las pruebas
 > locales, un ejemplo de publicación en la nube (AWS EC2) y la puesta en marcha.
+>
+> **Producción actual:** Vercel (https://inspecciones-emergencia.vercel.app),
+> ver el [anexo](#anexo--despliegue-en-vercel) al final.
 
 Esta guía lleva el sistema desde el código hasta el uso real por los
 brigadistas en el celular. Tiene tres etapas:
@@ -50,7 +53,7 @@ npm run dev                 # inicia la aplicación
 Abre **http://localhost:3000** e ingresa con la cuenta de Super Administrador
 de `.env` (`SEED_ADMIN_EMAIL` / `SEED_DEFAULT_PASSWORD`). Para tener datos y
 usuarios de prueba pon `SEED_DEMO=true` en `.env` antes de `npm run db:seed`
-(ver `README.md`).
+(ver [`PRUEBAS.md`](PRUEBAS.md)).
 
 - Correos (recuperar contraseña, invitaciones): http://localhost:8025
 - Fotos subidas: carpeta `.storage/` del proyecto
@@ -144,9 +147,9 @@ git checkout claude/emergency-inspections-app-3yxq4p
 ### 2.4 Configurar
 
 ```bash
-cp .env.production.example .env.production
-openssl rand -hex 24      # ejecútalo varias veces para generar cada secreto
-nano .env.production      # completa los valores
+cp deploy/.env.production.example deploy/.env.production
+openssl rand -hex 24              # ejecútalo varias veces para generar cada secreto
+nano deploy/.env.production       # completa los valores
 ```
 
 Valores que **debes** cambiar:
@@ -162,10 +165,10 @@ Valores que **debes** cambiar:
 ### 2.5 Arrancar
 
 ```bash
-# Acceso directo: así docker compose lee .env.production en TODOS los comandos (ps, logs, up…)
-ln -sf .env.production .env
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-docker compose -f docker-compose.prod.yml logs -f app      # ver que inició (Ctrl+C para salir)
+# Acceso directo: así docker compose lee deploy/.env.production en TODOS los comandos (ps, logs, up…)
+ln -sf .env.production deploy/.env
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml logs -f app      # ver que inició (Ctrl+C para salir)
 ```
 
 Esto construye la aplicación, crea la base de datos, aplica las migraciones,
@@ -178,22 +181,19 @@ Copia diaria a las 2 a.m. de la base de datos y de las fotos (volumen
 `uploads`), conservando 30 días:
 
 ```bash
-mkdir -p ~/Inspecci-nese/backups
 crontab -e
-# agrega estas dos líneas (ajusta la ruta del proyecto):
-0 2 * * * cd /home/ubuntu/Inspecci-nese && docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U inspecciones -Fc inspecciones > backups/db-$(date +\%F).dump && find backups -name "db-*.dump" -mtime +30 -delete
-30 2 * * * cd /home/ubuntu/Inspecci-nese && docker run --rm -v inspecci-nese_uploads:/data:ro -v $PWD/backups:/b alpine tar czf /b/fotos-$(date +\%F).tgz -C /data . && find backups -name "fotos-*.tgz" -mtime +30 -delete
+# agrega esta línea (ajusta la ruta del proyecto):
+0 2 * * * cd /home/ubuntu/Inspecci-nese && mkdir -p backups && sh scripts/respaldo.sh >> backups/respaldo.log 2>&1
 ```
 
-(`docker volume ls` muestra el nombre exacto del volumen; normalmente
-`inspecci-nese_uploads`.) Copia la carpeta `backups/` a otro lugar (otro
+Copia la carpeta `backups/` a otro lugar (otro
 servidor, S3, OneDrive…) al menos una vez por semana. En AWS también puedes
 programar *snapshots* del disco EBS (EC2 → Data Lifecycle Manager).
 
 Restaurar una copia:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U inspecciones -d inspecciones --clean < backups/db-AAAA-MM-DD.dump
+sh scripts/restaurar.sh backups/db-AAAA-MM-DD_HHMM.dump backups/fotos-AAAA-MM-DD_HHMM.tgz
 ```
 
 ### 2.7 Actualizar a una nueva versión
@@ -201,20 +201,25 @@ docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U inspecc
 ```bash
 cd Inspecci-nese
 git pull
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+docker compose -f deploy/docker-compose.prod.yml up -d --build
 ```
 
-Las migraciones se aplican solas antes de iniciar la nueva versión.
+Las migraciones se aplican solas antes de iniciar la nueva versión. Si tu
+instalación es anterior a la carpeta `deploy/` (tenías `.env.production` en la
+raíz), sigue primero los pasos de *«Si la instalación es anterior a la carpeta
+`deploy/`»* en [`INSTALACION.md`](INSTALACION.md) §8: los volúmenes se
+llamaban `inspecci-nese_*` y hay que indicar `COMPOSE_PROJECT_NAME=inspecci-nese`
+para conservar los datos.
 
 ### 2.8 Alternativas al servidor propio
 
 - **Base de datos gestionada** (AWS RDS, Azure Database for PostgreSQL, Neon):
-  pon su `DATABASE_URL` en `.env.production` y quita el servicio `postgres`.
+  pon su `DATABASE_URL` en `deploy/.env.production` y quita el servicio `postgres`.
 - **Fotos en Amazon S3** (en vez del volumen del servidor): crea un bucket
   **privado** en la misma región; en IAM crea un **rol para EC2** con permiso
   `s3:PutObject`, `s3:GetObject` y `s3:DeleteObject` solo sobre ese bucket y
   asígnalo a la instancia (*Acciones → Seguridad → Modificar rol de IAM*). En
-  `.env.production`: `STORAGE_DRIVER=s3`, `S3_REGION`, `S3_BUCKET`,
+  `deploy/.env.production`: `STORAGE_DRIVER=s3`, `S3_REGION`, `S3_BUCKET`,
   `S3_FORCE_PATH_STYLE=false` y **sin llaves** (se usa el rol). Para Cloudflare
   R2: `S3_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com` y sus llaves.
 - **Varios servidores**: pon `INTERNAL_SCHEDULER=false`, define `CRON_SECRET` y
@@ -229,7 +234,7 @@ Las migraciones se aplican solas antes de iniciar la nueva versión.
 2. Crea una **contraseña de aplicación** en https://myaccount.google.com/apppasswords
    (nombre: "Inspecciones"). Google muestra 16 letras: cópialas **sin espacios**.
    No uses la contraseña normal de Gmail: no funciona.
-3. En el servidor edita `nano .env.production`:
+3. En el servidor edita `nano deploy/.env.production`:
 
    ```env
    SMTP_HOST=smtp.gmail.com
@@ -240,10 +245,10 @@ Las migraciones se aplican solas antes de iniciar la nueva versión.
    MAIL_FROM="Inspecciones <tucuenta@gmail.com>"
    ```
 
-4. Aplica el cambio: `docker compose -f docker-compose.prod.yml up -d --force-recreate app`.
+4. Aplica el cambio: `docker compose -f deploy/docker-compose.prod.yml up -d --force-recreate app`.
 5. Prueba: en la pantalla de inicio de sesión usa **¿Olvidaste tu contraseña?** con tu
    correo; debe llegar el mensaje (revisa también Spam). Si no llega:
-   `docker compose -f docker-compose.prod.yml logs app | grep -i mail`.
+   `docker compose -f deploy/docker-compose.prod.yml logs app | grep -i mail`.
 
 Límites de Gmail: ~500 destinatarios por día (cuenta gratuita) o ~2.000
 (Google Workspace); suficiente para la operación de brigadas. Para volúmenes
@@ -261,19 +266,19 @@ cd ~/Inspecci-nese
 git pull
 # 1. Respaldo por si acaso
 mkdir -p backups
-docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U inspecciones -Fc inspecciones > backups/antes-de-reiniciar-$(date +%F).dump
+docker compose -f deploy/docker-compose.prod.yml exec -T postgres pg_dump -U inspecciones -Fc inspecciones > backups/antes-de-reiniciar-$(date +%F).dump
 # 2. Detener
-docker compose -f docker-compose.prod.yml down
+docker compose -f deploy/docker-compose.prod.yml down
 # 3. Borrar base de datos y fotos (NO borres el volumen caddydata: es el certificado)
-docker volume ls | grep inspecci
-docker volume rm inspecci-nese_pgdata inspecci-nese_uploads
+docker volume ls | grep inspecciones
+docker volume rm inspecciones_pgdata inspecciones_uploads
 # 4. Arrancar limpio (crea la base, los roles y el administrador)
-docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml logs migrate | tail -5
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker compose -f deploy/docker-compose.prod.yml logs migrate | tail -5
 ```
 
-Si `docker volume ls` muestra otro prefijo (depende del nombre de la carpeta),
-usa esos nombres en el paso 3. Luego ingresa como administrador, carga sedes,
+Si `docker volume ls` muestra otro prefijo (instalaciones anteriores a la
+carpeta `deploy/`), usa esos nombres en el paso 3. Luego ingresa como administrador, carga sedes,
 tipos, preguntas, zonas e inventario en **Carga masiva** y crea los usuarios.
 
 ### 2.11 Borrar solo los datos (conservar usuarios)
@@ -289,11 +294,11 @@ cd ~/Inspecci-nese
 git pull
 # 1. Respaldo por si acaso
 mkdir -p backups
-docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U inspecciones -Fc inspecciones > backups/antes-de-borrar-$(date +%F).dump
+docker compose -f deploy/docker-compose.prod.yml exec -T postgres pg_dump -U inspecciones -Fc inspecciones > backups/antes-de-borrar-$(date +%F).dump
 # 2. Borrar los datos (conserva usuarios)
-docker compose -f docker-compose.prod.yml exec -T postgres psql -U inspecciones -d inspecciones -v ON_ERROR_STOP=1 < scripts/reset-datos.sql
+docker compose -f deploy/docker-compose.prod.yml exec -T postgres psql -U inspecciones -d inspecciones -v ON_ERROR_STOP=1 < scripts/reset-datos.sql
 # 3. Borrar las fotos
-docker compose -f docker-compose.prod.yml exec app sh -c 'rm -rf /app/storage/*'
+docker compose -f deploy/docker-compose.prod.yml exec app sh -c 'rm -rf /app/storage/*'
 ```
 
 Al final se muestra un conteo: usuarios, sedes y procesos se mantienen;
@@ -350,18 +355,18 @@ celular pedirá permiso para usar la cámara: deben **permitirlo**.
 
 | Síntoma | Solución |
 |---|---|
-| `pull access denied for minio/mc` al arrancar | Versión anterior del proyecto (MinIO dejó de publicar sus imágenes). Ejecuta `git pull` y vuelve a `docker compose -f docker-compose.prod.yml up -d --build`; las fotos ahora van en el volumen `uploads` o en S3 |
+| `pull access denied for minio/mc` al arrancar | Versión anterior del proyecto (MinIO dejó de publicar sus imágenes). Ejecuta `git pull` y vuelve a `docker compose -f deploy/docker-compose.prod.yml up -d --build`; las fotos ahora van en el volumen `uploads` o en S3 |
 | `permission denied ... docker.sock` | Tu sesión aún no tiene el grupo `docker`: ejecuta `newgrp docker` o sal y vuelve a entrar |
 | AWS: *Failed to connect to your instance* al usar **EC2 Instance Connect** | Instance Connect entra desde servidores de AWS, no desde tu IP. En la instancia → pestaña **Seguridad** → grupo de seguridad → **Editar reglas de entrada** → **Agregar regla**: Tipo *SSH*, Origen *Personalizado* → lista de prefijos `com.amazonaws.us-east-2.ec2-instance-connect` (cambia la región si no es Ohio) → Guardar. Verifica también que la instancia esté *En ejecución* con *2/2 comprobaciones superadas* y tenga IP pública |
 | AWS: `ssh` desde tu computador se queda esperando | Tu IP cambió (internet residencial/móvil): edita la regla SSH y vuelve a elegir **Mi IP**. Usuario: `ubuntu` (Ubuntu) o `ec2-user` (Amazon Linux) |
-| El sitio no abre con HTTPS | Revisa que el registro DNS apunte a la IP y que los puertos 80/443 estén abiertos; mira `docker compose -f docker-compose.prod.yml logs caddy` |
-| `Configuración de entorno inválida` en los logs | Falta o está mal una variable de `.env.production` |
-| No llegan los correos | Verifica `SMTP_*`; en Microsoft 365 la cuenta debe tener habilitado "SMTP autenticado"; en Gmail/Google Workspace usa `smtp.gmail.com`, puerto 587 y una **contraseña de aplicación**. Busca el error con `docker compose -f docker-compose.prod.yml logs app \| grep mail`. Los avisos siempre quedan en la campana 🔔; los correos pendientes se reintentan hasta 5 veces durante 72 h |
+| El sitio no abre con HTTPS | Revisa que el registro DNS apunte a la IP y que los puertos 80/443 estén abiertos; mira `docker compose -f deploy/docker-compose.prod.yml logs caddy` |
+| `Configuración de entorno inválida` en los logs | Falta o está mal una variable de `deploy/.env.production` |
+| No llegan los correos | Verifica `SMTP_*`; en Microsoft 365 la cuenta debe tener habilitado "SMTP autenticado"; en Gmail/Google Workspace usa `smtp.gmail.com`, puerto 587 y una **contraseña de aplicación**. Busca el error con `docker compose -f deploy/docker-compose.prod.yml logs app \| grep mail`. Los avisos siempre quedan en la campana 🔔; los correos pendientes se reintentan hasta 5 veces durante 72 h |
 | Un usuario no recibe correos pero los demás sí | Revisa en su **Mi cuenta** que tenga activo "Recibir notificaciones por correo" |
 | No se pueden tomar fotos | La cámara exige HTTPS y el permiso de cámara en el navegador del celular |
 | No inicia la sesión tras actualizar | Borra las cookies del sitio; las sesiones se conservan en la base de datos |
-| Ver el estado de los servicios | `docker compose -f docker-compose.prod.yml ps` |
-| `required variable ... is missing a value` al ejecutar `ps` o `logs` | Compose busca las variables en `.env`: crea el acceso directo `ln -sf .env.production .env` (o agrega `--env-file .env.production` a cada comando) |
+| Ver el estado de los servicios | `docker compose -f deploy/docker-compose.prod.yml ps` |
+| `required variable ... is missing a value` al ejecutar `ps` o `logs` | Compose busca las variables en `deploy/.env`: crea el acceso directo `ln -sf .env.production deploy/.env` |
 
 ## Anexo — Despliegue en Vercel
 
@@ -381,4 +386,4 @@ versión nueva.
 - **Correo**: agregar en *Settings → Environment Variables* `SMTP_HOST`,
   `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` y volver a desplegar.
 - El plan Hobby es para uso personal o no comercial; para uso empresarial,
-  plan Pro o el servidor propio (`docs/INSTALACION.md`).
+  plan Pro o el servidor propio ([`INSTALACION.md`](INSTALACION.md)).

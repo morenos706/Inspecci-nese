@@ -1,4 +1,4 @@
-Coloca aquí el certificado HTTPS de la empresa (solo si usas docker-compose.certificado.yml):
+Coloca aquí el certificado HTTPS de la empresa (solo si usas deploy/docker-compose.certificado.yml):
 
   certificado.crt   Certificado del sitio + intermedios, formato PEM (-----BEGIN CERTIFICATE-----)
   certificado.key   Llave privada, formato PEM, sin contraseña

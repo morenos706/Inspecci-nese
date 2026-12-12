@@ -1,7 +1,7 @@
 # Instalación en el servidor de la empresa
 
-Guía para el equipo de TI. Instala el **Sistema de Inspecciones de Equipos de
-Emergencia** en un servidor propio (físico o virtual), sin depender de ninguna
+Guía para el equipo de TI. Instala la plataforma **Brigada y Emergencias ·
+Prebel** (inspecciones, novedades, Plan Navidad y brigada) en un servidor propio (físico o virtual), sin depender de ninguna
 nube. Tiempo estimado: **1 hora** con el servidor listo.
 
 > Versión 1.0.0 · verificada instalando este mismo paquete con Docker: base de
@@ -86,13 +86,18 @@ sudo mkdir -p /opt/inspecciones && sudo chown $USER /opt/inspecciones
 cd /opt/inspecciones
 unzip ~/inspecciones-emergencia-1.0.0.zip
 mv inspecciones-emergencia-1.0.0/* inspecciones-emergencia-1.0.0/.[!.]* . && rmdir inspecciones-emergencia-1.0.0
-cp .env.production.example .env.production
-ln -sf .env.production .env        # docker compose lee las variables de .env
-chmod 600 .env.production
-nano .env.production
+cp deploy/.env.production.example deploy/.env.production
+ln -sf .env.production deploy/.env   # docker compose lee las variables de deploy/.env
+chmod 600 deploy/.env.production
+nano deploy/.env.production
 ```
 
-Valores que **se deben** definir en `.env.production`:
+Todo lo propio del servidor vive en la carpeta `deploy/`: los archivos de
+Docker Compose, la configuración de Caddy (HTTPS), la carpeta `certs/` y las
+variables. Los comandos de esta guía se ejecutan siempre desde la carpeta del
+proyecto (`/opt/inspecciones`).
+
+Valores que **se deben** definir en `deploy/.env.production`:
 
 | Variable | Qué poner |
 |---|---|
@@ -119,18 +124,18 @@ Elija **una** de las tres opciones. El comando de arranque cambia según la opci
 
 | Opción | Cuándo usarla | Comando (`COMPOSE`) |
 |---|---|---|
-| **A. Certificado automático** (Let's Encrypt) | El nombre DNS es público y el servidor recibe tráfico de internet en los puertos 80 y 443 | `docker compose -f docker-compose.prod.yml` |
-| **B. Certificado de la empresa** | Servidor interno; TI tiene un certificado (CA pública o CA corporativa instalada en los equipos) | `docker compose -f docker-compose.prod.yml -f docker-compose.certificado.yml` |
-| **C. Proxy existente de la empresa** | Ya existe un proxy/balanceador con HTTPS (IIS ARR, nginx, Apache, F5, FortiGate…) | `docker compose -f docker-compose.prod.yml -f docker-compose.proxy-externo.yml` |
+| **A. Certificado automático** (Let's Encrypt) | El nombre DNS es público y el servidor recibe tráfico de internet en los puertos 80 y 443 | `docker compose -f deploy/docker-compose.prod.yml` |
+| **B. Certificado de la empresa** | Servidor interno; TI tiene un certificado (CA pública o CA corporativa instalada en los equipos) | `docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.certificado.yml` |
+| **C. Proxy existente de la empresa** | Ya existe un proxy/balanceador con HTTPS (IIS ARR, nginx, Apache, F5, FortiGate…) | `docker compose -f deploy/docker-compose.prod.yml -f deploy/docker-compose.proxy-externo.yml` |
 
-**Opción B**: copie el certificado en la carpeta `certs/` (instrucciones en
-`certs/LEEME.txt`): `certificado.crt` (sitio + intermedios, PEM) y
+**Opción B**: copie el certificado en la carpeta `deploy/certs/` (instrucciones en
+`deploy/certs/LEEME.txt`): `certificado.crt` (sitio + intermedios, PEM) y
 `certificado.key` (llave PEM sin contraseña). Para `.pfx`:
 
 ```bash
-openssl pkcs12 -in archivo.pfx -clcerts -nokeys -out certs/certificado.crt
-openssl pkcs12 -in archivo.pfx -nocerts -nodes  -out certs/certificado.key
-chmod 600 certs/certificado.key
+openssl pkcs12 -in archivo.pfx -clcerts -nokeys -out deploy/certs/certificado.crt
+openssl pkcs12 -in archivo.pfx -nocerts -nodes  -out deploy/certs/certificado.key
+chmod 600 deploy/certs/certificado.key
 ```
 
 **Opción C**: la aplicación queda en HTTP en el puerto `3000` (cambiable con
@@ -150,13 +155,13 @@ location / {
 ```
 
 Restrinja con el firewall el acceso al puerto 3000 para que solo lo alcance el proxy.
-Si antes se usó la opción A o B, detenga Caddy una vez: `docker compose -f docker-compose.prod.yml stop caddy`.
+Si antes se usó la opción A o B, detenga Caddy una vez: `docker compose -f deploy/docker-compose.prod.yml stop caddy`.
 
 ## 6. Arrancar
 
 ```bash
 cd /opt/inspecciones
-COMPOSE="docker compose -f docker-compose.prod.yml"      # o la variante B / C de la tabla anterior
+COMPOSE="docker compose -f deploy/docker-compose.prod.yml"   # o la variante B / C de la tabla anterior
 $COMPOSE up -d --build          # la primera vez tarda 5–10 minutos (construye la aplicación)
 $COMPOSE ps                     # postgres, app y caddy en "running"; migrate en "exited (0)"
 $COMPOSE logs migrate | tail -5 # "Cuenta general de Super Administrador creada: …"
@@ -175,11 +180,12 @@ Los contenedores se reinician solos si el servidor se reinicia (`restart: unless
    las notificaciones salen (si falla, muestra la causa exacta).
 3. **Administración → Correos**: nombre de la empresa, colores, logo y textos de
    los correos.
-4. **Carga masiva**: suba el Excel con sedes, procesos, **usuarios**, tipos de
-   equipo con sus preguntas, zonas e inventario. El paquete incluye
-   `datos-iniciales/Carga_inicial_equipos_emergencia.xlsx` (3 sedes, 9 tipos,
-   128 preguntas, 791 equipos). Los usuarios nuevos reciben un correo para
-   definir su contraseña.
+4. **Carga masiva**: descargue la plantilla Excel (*Configuración → Carga
+   masiva → Descargar plantilla*), llénela con sedes, procesos, **usuarios**,
+   tipos de equipo con sus preguntas, zonas e inventario y súbala; la vista
+   previa muestra los errores por fila antes de aplicar. Los usuarios nuevos
+   reciben un correo para definir su contraseña. Las personas de la brigada
+   tienen su propia carga masiva en *Brigada → Personas → Importar desde Excel*.
 5. **Inventario → Etiquetas QR**: imprima y pegue las etiquetas.
 6. En los celulares: abrir la dirección y **Agregar a pantalla de inicio**.
 
@@ -190,19 +196,41 @@ Los contenedores se reinician solos si el servidor se reinicia (`restart: unless
 ```bash
 sh scripts/respaldo.sh                     # manual
 crontab -e                                 # diario a las 2:00 a. m.:
-0 2 * * * cd /opt/inspecciones && sh scripts/respaldo.sh >> backups/respaldo.log 2>&1
+0 2 * * * cd /opt/inspecciones && mkdir -p backups && sh scripts/respaldo.sh >> backups/respaldo.log 2>&1
 ```
 
 Copie la carpeta `backups/` al sistema de respaldo de la empresa (otro servidor
 o almacenamiento). Restaurar: `sh scripts/restaurar.sh backups/db-….dump backups/fotos-….tgz`.
 
 **Actualizar a una versión nueva**: reemplace los archivos del proyecto por los
-del nuevo paquete **conservando** `.env.production`, `.env`, `certs/` y `backups/`, y ejecute:
+del nuevo paquete **conservando** `deploy/.env.production`, `deploy/.env`,
+`deploy/certs/` y `backups/`, y ejecute:
 
 ```bash
 sh scripts/respaldo.sh
 $COMPOSE up -d --build      # las migraciones de base de datos se aplican solas
 ```
+
+**Si la instalación es anterior a la carpeta `deploy/`** (con `COMPOSE` definido como en §6) (los archivos
+`docker-compose.prod.yml`, `.env.production` y `certs/` estaban en la raíz del
+proyecto), haga esto una sola vez antes de arrancar la versión nueva, para
+conservar la base de datos y las fotos:
+
+```bash
+cd /opt/inspecciones
+docker compose -f docker-compose.prod.yml down    # con la versión ANTERIOR, antes de reemplazar los archivos
+# … reemplace los archivos por los del paquete nuevo …
+mv .env.production deploy/.env.production && rm -f .env && ln -sf .env.production deploy/.env
+mv certs/certificado.* deploy/certs/ 2>/dev/null || true
+docker volume ls | grep pgdata                    # p. ej. "inspecciones_pgdata" → el prefijo es "inspecciones"
+echo "COMPOSE_PROJECT_NAME=inspecciones" >> deploy/.env.production   # solo si el prefijo NO es "inspecciones"; ponga el que vio
+$COMPOSE up -d --build
+```
+
+El nombre del proyecto define los nombres de los volúmenes. Antes salía del
+nombre de la carpeta; ahora es fijo (`inspecciones`). Si el prefijo que muestra
+`docker volume ls` es otro, la línea `COMPOSE_PROJECT_NAME` con ese prefijo
+hace que la versión nueva use los mismos volúmenes y no cree una base vacía.
 
 **Comandos útiles**
 
@@ -211,7 +239,7 @@ $COMPOSE up -d --build      # las migraciones de base de datos se aplican solas
 | Ver estado | `$COMPOSE ps` |
 | Ver registros | `$COMPOSE logs -f app` (correo: `$COMPOSE logs app \| grep -i mail`) |
 | Reiniciar | `$COMPOSE restart app` |
-| Aplicar cambios de `.env.production` | `$COMPOSE up -d --force-recreate app` |
+| Aplicar cambios de `deploy/.env.production` | `$COMPOSE up -d --force-recreate app` |
 | Detener / iniciar | `$COMPOSE stop` / `$COMPOSE start` |
 | Monitoreo | `GET /api/health` → `{"status":"ok"}` |
 | Borrar solo los datos de operación (conserva usuarios) | ver `scripts/reset-datos.sql` |
@@ -221,10 +249,10 @@ $COMPOSE up -d --build      # las migraciones de base de datos se aplican solas
 Si el servidor no tiene salida a internet:
 
 1. En un equipo con internet y Docker, dentro de la carpeta del proyecto:
-   `cp .env.production.example .env.production && ln -sf .env.production .env && sh scripts/exportar-imagenes.sh`
+   `cp deploy/.env.production.example deploy/.env.production && ln -sf .env.production deploy/.env && sh scripts/exportar-imagenes.sh`
    → genera `dist/imagenes-inspecciones.tar`.
 2. Copie la carpeta del proyecto y ese archivo al servidor, configure
-   `.env.production` (§4) y ejecute:
+   `deploy/.env.production` (§4) y ejecute:
 
 ```bash
 docker load -i dist/imagenes-inspecciones.tar
@@ -233,7 +261,7 @@ $COMPOSE up -d --no-build
 
 ## 10. Seguridad (lista de verificación)
 
-- [ ] `.env.production` con permisos `600` y secretos generados (nunca los de ejemplo).
+- [ ] `deploy/.env.production` con permisos `600` y secretos generados (nunca los de ejemplo).
 - [ ] Firewall: solo 443 (y 80 si opción A) abiertos a los usuarios; SSH solo desde la red de TI.
 - [ ] La base de datos **no** se publica: PostgreSQL solo es accesible dentro de Docker.
 - [ ] Respaldos diarios copiados fuera del servidor y restauración probada.
@@ -250,9 +278,9 @@ contenido y servidos solo a usuarios autorizados, encabezados de seguridad
 
 | Síntoma | Causa y solución |
 |---|---|
-| `required variable … is missing a value` | Falta el acceso directo: `ln -sf .env.production .env` |
+| `required variable … is missing a value` | Falta el acceso directo: `ln -sf .env.production deploy/.env` |
 | `429 Too Many Requests` al descargar imágenes | Límite de descargas anónimas de Docker Hub: inicie sesión (`docker login`) o use el espejo de la empresa |
-| `Configuración de entorno inválida` en `logs app` | Falta o está mal una variable de `.env.production` |
+| `Configuración de entorno inválida` en `logs app` | Falta o está mal una variable de `deploy/.env.production` |
 | El sitio no abre con HTTPS (opción A) | El DNS debe apuntar al servidor y los puertos 80/443 estar abiertos desde internet; ver `$COMPOSE logs caddy` |
 | El navegador marca el certificado como no seguro (opción B) | El `.crt` debe incluir los intermedios y la CA debe estar instalada en los equipos/celulares |
 | Error 403 al guardar o subir archivos (opción C) | El proxy no conserva `Host` / no envía `X-Forwarded-Host` |
@@ -262,6 +290,7 @@ contenido y servidos solo a usuarios autorizados, encabezados de seguridad
 
 ---
 
-Documentación relacionada: `README.md` (funcionalidades), `docs/ARCHITECTURE.md`
-(arquitectura y decisiones técnicas), `docs/DESPLIEGUE.md` (pruebas locales y
-publicación en la nube).
+Documentación relacionada: [`README.md`](../README.md) (módulos e instalación
+local), [`ARQUITECTURA.md`](ARQUITECTURA.md) (arquitectura y decisiones
+técnicas), [`DESPLIEGUE.md`](DESPLIEGUE.md) (publicación en la nube y puesta
+en marcha).

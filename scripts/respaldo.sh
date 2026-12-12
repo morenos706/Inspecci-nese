@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # Respaldo completo: base de datos + fotos/documentos.
 # Uso (desde la carpeta del proyecto):   sh scripts/respaldo.sh
-# Programado a diario (crontab -e):       0 2 * * * cd /opt/inspecciones && sh scripts/respaldo.sh >> backups/respaldo.log 2>&1
+# Programado a diario (crontab -e):       0 2 * * * cd /opt/inspecciones && mkdir -p backups && sh scripts/respaldo.sh >> backups/respaldo.log 2>&1
 # Conserva 30 días. Copia la carpeta backups/ a otro servidor o a la unidad de respaldos de la empresa.
 set -eu
-COMPOSE="docker compose -f docker-compose.prod.yml"
+COMPOSE="docker compose -f deploy/docker-compose.prod.yml"
 DB_USER="${POSTGRES_USER:-inspecciones}"
 DB_NAME="${POSTGRES_DB:-inspecciones}"
 STAMP="$(date +%Y-%m-%d_%H%M)"

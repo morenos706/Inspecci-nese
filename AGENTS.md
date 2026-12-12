@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Convenciones del proyecto
 
-- Arquitectura y decisiones: `docs/ARCHITECTURE.md`. Leerlo antes de agregar módulos.
+- Arquitectura y decisiones: `docs/ARQUITECTURA.md`. Leerlo antes de agregar módulos.
 - Capas: `app` (páginas) → `server/actions` (Server Actions con `runAction` + Zod) → `server/services` (negocio, transacciones, `audit`) → `server/db`.
 - Toda página protegida usa `requirePagePermission`; toda acción usa `requirePermission`. Nunca confiar en ocultar botones.
 - Permisos: catálogo en `src/lib/permissions.ts`; tras agregar uno, ejecutar `npm run db:seed`.

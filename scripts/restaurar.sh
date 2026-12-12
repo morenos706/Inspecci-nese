@@ -3,7 +3,7 @@
 # Uso: sh scripts/restaurar.sh backups/db-AAAA-MM-DD_HHMM.dump [backups/fotos-AAAA-MM-DD_HHMM.tgz]
 set -eu
 [ $# -ge 1 ] || { echo "Uso: sh scripts/restaurar.sh <db.dump> [fotos.tgz]"; exit 1; }
-COMPOSE="docker compose -f docker-compose.prod.yml"
+COMPOSE="docker compose -f deploy/docker-compose.prod.yml"
 DB_USER="${POSTGRES_USER:-inspecciones}"
 DB_NAME="${POSTGRES_DB:-inspecciones}"
 printf "Esto REEMPLAZA la base de datos actual con %s. Escribe SI para continuar: " "$1"

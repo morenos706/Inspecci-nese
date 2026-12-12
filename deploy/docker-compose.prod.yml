@@ -2,15 +2,22 @@
 #   PostgreSQL + migraciones + aplicación + Caddy (HTTPS automático)
 #   Fotos y documentos: volumen "uploads" (STORAGE_DRIVER=local) o S3/R2 (STORAGE_DRIVER=s3)
 #
-#   cp .env.production.example .env.production   # completar valores reales
-#   ln -sf .env.production .env                    # compose lee las variables de .env
-#   docker compose -f docker-compose.prod.yml up -d --build
+# Desde la carpeta raíz del proyecto:
+#   cp deploy/.env.production.example deploy/.env.production   # completar valores reales
+#   ln -sf .env.production deploy/.env                          # compose lee las variables de deploy/.env
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
 #
 # Variantes de HTTPS (servidor empresarial):
-#   -f docker-compose.certificado.yml   certificado de la empresa (carpeta ./certs)
-#   -f docker-compose.proxy-externo.yml la empresa ya tiene proxy HTTPS (sin Caddy)
+#   -f deploy/docker-compose.certificado.yml   certificado de la empresa (carpeta deploy/certs)
+#   -f deploy/docker-compose.proxy-externo.yml la empresa ya tiene proxy HTTPS (sin Caddy)
 #
 # Guía de instalación: docs/INSTALACION.md
+#
+# Nombre fijo del proyecto: los volúmenes se llaman inspecciones_pgdata,
+# inspecciones_uploads e inspecciones_caddydata. Una instalación anterior a la
+# carpeta deploy/ usaba el nombre de su carpeta: ver docs/INSTALACION.md §8.
+name: inspecciones
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -30,7 +37,7 @@ services:
   migrate:
     image: inspecciones-migrate:latest
     build:
-      context: .
+      context: ..
       target: migrate
     env_file: .env.production
     environment:
@@ -44,7 +51,7 @@ services:
   app:
     image: inspecciones-app:latest
     build:
-      context: .
+      context: ..
       target: runner
     restart: unless-stopped
     env_file: .env.production

@@ -26,5 +26,5 @@ export function explainMailError(message: string, host = ""): string {
   if (/daily user sending limit|limit exceeded|4\.7\.0|454/.test(m)) {
     return "Se alcanzó el límite de envío del proveedor. Espera unas horas o usa un correo corporativo.";
   }
-  return "El servidor de correo devolvió un error. Revisa la configuración SMTP_* en .env.production.";
+  return "El servidor de correo devolvió un error. Revisa las variables SMTP_* de la configuración del servidor.";
 }
