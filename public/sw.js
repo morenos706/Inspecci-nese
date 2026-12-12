@@ -1,5 +1,5 @@
 /**
- * Service worker — Brigada y Emergencias · Prebel
+ * Service worker — Sistema de Gestión de Amenazas - SST · Prebel
  *
  * - Pantallas de trabajo en campo (Plan Navidad y registro de novedades): primero la red;
  *   sin señal, la última copia guardada en el teléfono. Otra pantalla sin señal: /offline.

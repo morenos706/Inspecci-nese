@@ -1,6 +1,6 @@
 # Instalación en el servidor de la empresa
 
-Guía para el equipo de TI. Instala la plataforma **Brigada y Emergencias ·
+Guía para el equipo de TI. Instala la plataforma **Sistema de Gestión de Amenazas - SST ·
 Prebel** (inspecciones, novedades, Plan Navidad y brigada) en un servidor propio (físico o virtual), sin depender de ninguna
 nube. Tiempo estimado: **1 hora** con el servidor listo.
 

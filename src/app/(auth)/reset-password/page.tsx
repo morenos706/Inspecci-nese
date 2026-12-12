@@ -25,7 +25,7 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
 
   return (
     <>
-      <h2 className="mb-4 text-lg font-semibold">Crear nueva contraseña</h2>
+      <h2 className="mb-4 text-lg font-bold text-[#243a4b]">Crear nueva contraseña</h2>
       <ResetPasswordForm token={token as string} />
     </>
   );

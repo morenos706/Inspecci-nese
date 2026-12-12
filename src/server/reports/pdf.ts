@@ -37,7 +37,7 @@ export class PdfBuilder {
     const b = new PdfBuilder(meta, landscape);
     b.doc = await PDFDocument.create();
     b.doc.setTitle(meta.title);
-    b.doc.setCreator("Brigada y Emergencias · Prebel");
+    b.doc.setCreator("Sistema de Gestión de Amenazas - SST · Prebel");
     b.font = await b.doc.embedFont(StandardFonts.Helvetica);
     b.bold = await b.doc.embedFont(StandardFonts.HelveticaBold);
     b.addPage();

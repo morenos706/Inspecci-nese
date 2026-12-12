@@ -17,13 +17,7 @@ import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
-import {
-  PrismaClient,
-  type InspectionFrequency,
-  type Priority,
-  type ResponseType,
-  type WorkflowStatus,
-} from "../src/generated/prisma/client";
+import { PrismaClient, type InspectionFrequency, type Priority, type ResponseType, type WorkflowStatus } from "../src/generated/prisma/client";
 import { ALL_PERMISSIONS, PERMISSIONS, ROLE_PERMISSION_GRANTS, SYSTEM_ROLES } from "../src/lib/permissions";
 import { scheduleFields } from "../src/lib/scheduling";
 import { expiryLabelFromQuestion } from "../src/lib/expiry";
@@ -104,7 +98,7 @@ async function seedCatalog() {
   });
 
   const settings: { key: string; value: unknown; description: string }[] = [
-    { key: "organization.name", value: "Prebel · Brigada de Emergencias", description: "Nombre de la organización (reportes y correos)" },
+    { key: "organization.name", value: "Prebel · Gestión de Amenazas SST", description: "Nombre de la organización (reportes y correos)" },
     { key: "actionPlans.dueSoonDays", value: 2, description: "Días de anticipación para avisar vencimiento de planes" },
     { key: "inspections.reminderHour", value: 7, description: "Hora local del resumen diario de inspecciones pendientes" },
   ];
@@ -118,7 +112,12 @@ async function seedCatalog() {
   // El nombre de ejemplo de versiones anteriores pasa al de la organización.
   await db.systemSetting.updateMany({
     where: { key: "organization.name", value: { equals: "Mi Empresa S.A.S." } },
-    data: { value: "Prebel · Brigada de Emergencias" },
+    data: { value: "Prebel · Gestión de Amenazas SST" },
+  });
+  // Cambio de nombre del sistema (diciembre 2026): el nombre por defecto anterior pasa al nuevo.
+  await db.systemSetting.updateMany({
+    where: { key: "organization.name", value: { equals: "Prebel · Brigada de Emergencias" } },
+    data: { value: "Prebel · Gestión de Amenazas SST" },
   });
   console.log(`✔ Catálogo: ${ALL_PERMISSIONS.length} permisos, ${Object.keys(SYSTEM_ROLES).length} roles, parámetros`);
 }
@@ -322,11 +321,7 @@ async function seedDemo() {
           responseType: q.type,
           required: q.required ?? true,
           order: i + 1,
-          complianceRule: q.nonCompliant
-            ? { nonCompliantValues: q.nonCompliant }
-            : q.tracksExpiry
-              ? { dateNotPast: true }
-              : undefined,
+          complianceRule: q.nonCompliant ? { nonCompliantValues: q.nonCompliant } : q.tracksExpiry ? { dateNotPast: true } : undefined,
           tracksExpiry: q.tracksExpiry ?? false,
           generatesFinding: evaluable,
           defaultPriority: q.priority ?? "MEDIUM",
@@ -350,17 +345,128 @@ async function seedDemo() {
     last: string | null;
     status?: "ACTIVE" | "MAINTENANCE";
   }[] = [
-    { code: "EXT-023", type: "EXT", name: "Extintor ABC 20 lb", process: "PROD", site: principal.id, zone: "BOD", location: "Columna B4, junto a estantería 3", responsible: "responsable", last: "2026-09-01" },
-    { code: "EXT-001", type: "EXT", name: "Extintor ABC 10 lb", process: "ADM", site: principal.id, zone: "OFI", location: "Pasillo principal piso 2", responsible: "admin", last: "2026-08-28" },
-    { code: "EXT-002", type: "EXT", name: "Extintor CO2 15 lb", process: "PROD", site: principal.id, zone: "PLA", location: "Tablero eléctrico línea 1", responsible: "responsable", last: "2026-09-10" },
-    { code: "EXT-003", type: "EXT", name: "Extintor ABC 20 lb", process: "MANT", site: principal.id, zone: "PLA", location: "Taller de mantenimiento", responsible: "accion", last: "2026-07-15" },
-    { code: "EXT-004", type: "EXT", name: "Extintor Solkaflam 3700 g", process: "ADM", site: norte.id, zone: "REC", location: "Recepción, detrás del counter", responsible: "admin", last: "2026-09-20" },
-    { code: "EXT-005", type: "EXT", name: "Extintor ABC 30 lb satelital", process: "SEG", site: norte.id, zone: "PAR", location: "Entrada parqueadero", responsible: "accion", last: null },
-    { code: "BOT-001", type: "BOT", name: "Botiquín tipo A", process: "PROD", site: principal.id, zone: "BOD", location: "Oficina de bodega", responsible: "responsable", last: "2026-09-05" },
-    { code: "BOT-002", type: "BOT", name: "Botiquín tipo B", process: "ADM", site: principal.id, zone: "OFI", location: "Cocineta piso 2", responsible: "admin", last: "2026-08-20" },
-    { code: "BOT-003", type: "BOT", name: "Botiquín tipo A", process: "SEG", site: norte.id, zone: "REC", location: "Recepción", responsible: "admin", last: "2026-09-18" },
-    { code: "CAM-001", type: "CAM", name: "Camilla rígida con inmovilizadores", process: "SEG", site: principal.id, zone: "PLA", location: "Punto de encuentro planta", responsible: "admin", last: "2026-07-01" },
-    { code: "CAM-002", type: "CAM", name: "Camilla rígida", process: "SEG", site: norte.id, zone: "REC", location: "Cuarto de brigada", responsible: "admin", last: "2026-06-15", status: "MAINTENANCE" },
+    {
+      code: "EXT-023",
+      type: "EXT",
+      name: "Extintor ABC 20 lb",
+      process: "PROD",
+      site: principal.id,
+      zone: "BOD",
+      location: "Columna B4, junto a estantería 3",
+      responsible: "responsable",
+      last: "2026-09-01",
+    },
+    {
+      code: "EXT-001",
+      type: "EXT",
+      name: "Extintor ABC 10 lb",
+      process: "ADM",
+      site: principal.id,
+      zone: "OFI",
+      location: "Pasillo principal piso 2",
+      responsible: "admin",
+      last: "2026-08-28",
+    },
+    {
+      code: "EXT-002",
+      type: "EXT",
+      name: "Extintor CO2 15 lb",
+      process: "PROD",
+      site: principal.id,
+      zone: "PLA",
+      location: "Tablero eléctrico línea 1",
+      responsible: "responsable",
+      last: "2026-09-10",
+    },
+    {
+      code: "EXT-003",
+      type: "EXT",
+      name: "Extintor ABC 20 lb",
+      process: "MANT",
+      site: principal.id,
+      zone: "PLA",
+      location: "Taller de mantenimiento",
+      responsible: "accion",
+      last: "2026-07-15",
+    },
+    {
+      code: "EXT-004",
+      type: "EXT",
+      name: "Extintor Solkaflam 3700 g",
+      process: "ADM",
+      site: norte.id,
+      zone: "REC",
+      location: "Recepción, detrás del counter",
+      responsible: "admin",
+      last: "2026-09-20",
+    },
+    {
+      code: "EXT-005",
+      type: "EXT",
+      name: "Extintor ABC 30 lb satelital",
+      process: "SEG",
+      site: norte.id,
+      zone: "PAR",
+      location: "Entrada parqueadero",
+      responsible: "accion",
+      last: null,
+    },
+    {
+      code: "BOT-001",
+      type: "BOT",
+      name: "Botiquín tipo A",
+      process: "PROD",
+      site: principal.id,
+      zone: "BOD",
+      location: "Oficina de bodega",
+      responsible: "responsable",
+      last: "2026-09-05",
+    },
+    {
+      code: "BOT-002",
+      type: "BOT",
+      name: "Botiquín tipo B",
+      process: "ADM",
+      site: principal.id,
+      zone: "OFI",
+      location: "Cocineta piso 2",
+      responsible: "admin",
+      last: "2026-08-20",
+    },
+    {
+      code: "BOT-003",
+      type: "BOT",
+      name: "Botiquín tipo A",
+      process: "SEG",
+      site: norte.id,
+      zone: "REC",
+      location: "Recepción",
+      responsible: "admin",
+      last: "2026-09-18",
+    },
+    {
+      code: "CAM-001",
+      type: "CAM",
+      name: "Camilla rígida con inmovilizadores",
+      process: "SEG",
+      site: principal.id,
+      zone: "PLA",
+      location: "Punto de encuentro planta",
+      responsible: "admin",
+      last: "2026-07-01",
+    },
+    {
+      code: "CAM-002",
+      type: "CAM",
+      name: "Camilla rígida",
+      process: "SEG",
+      site: norte.id,
+      zone: "REC",
+      location: "Cuarto de brigada",
+      responsible: "admin",
+      last: "2026-06-15",
+      status: "MAINTENANCE",
+    },
   ];
   const elements: Record<string, { id: string; processId: string; siteId: string; type: string }> = {};
   for (const e of elementDefs) {
@@ -381,9 +487,7 @@ async function seedDemo() {
         lastInspectionAt: last,
         ...scheduleFields({ lastInspectionAt: last, frequency: typeDef.frequency }),
         status: e.status ?? "ACTIVE",
-        ...(e.code === "EXT-005"
-          ? { expiresAt: new Date("2026-09-15T12:00:00.000Z"), expiryLabel: "Recarga" }
-          : {}),
+        ...(e.code === "EXT-005" ? { expiresAt: new Date("2026-09-15T12:00:00.000Z"), expiryLabel: "Recarga" } : {}),
       },
     });
     elements[e.code] = { id: created.id, processId: created.processId, siteId: created.siteId, type: e.type };
@@ -491,9 +595,7 @@ async function seedDemo() {
           status: f.status,
           createdById: users.inspector!,
           createdAt: when,
-          ...(closed
-            ? { solvedAt: closedAt, verifiedAt: closedAt, verifiedById: users.admin, closedAt, closedById: users.admin }
-            : {}),
+          ...(closed ? { solvedAt: closedAt, verifiedAt: closedAt, verifiedById: users.admin, closedAt, closedById: users.admin } : {}),
         },
       });
       const plan = await db.actionPlan.create({

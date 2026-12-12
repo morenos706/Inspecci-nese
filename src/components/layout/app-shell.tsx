@@ -24,8 +24,8 @@ function Brand() {
       {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático de marca */}
       <img src="/brand/prebel-simbolo.svg" alt="" width={32} height={32} className="h-8 w-8" />
       <span className="font-display leading-tight">
-        Brigada y Emergencias
-        <span className="block font-sans text-xs font-normal text-subtle">Prebel</span>
+        Gestión de Amenazas
+        <span className="block font-sans text-xs font-normal text-subtle">SST · Prebel</span>
       </span>
     </Link>
   );

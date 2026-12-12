@@ -127,7 +127,7 @@ export async function buildPeopleTemplate(): Promise<Buffer> {
     }),
   ]);
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Brigada y Emergencias · Prebel";
+  wb.creator = "Sistema de Gestión de Amenazas - SST · Prebel";
   const help = wb.addWorksheet("Instrucciones");
   help.columns = [{ width: 120 }];
   [

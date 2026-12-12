@@ -3,13 +3,13 @@ import { Roboto, Work_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const roboto = Roboto({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-roboto", display: "swap" });
+const roboto = Roboto({ subsets: ["latin"], weight: ["300", "500", "700"], variable: "--font-roboto", display: "swap" });
 const workSans = Work_Sans({ subsets: ["latin"], variable: "--font-work-sans", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Brigada y Emergencias · Prebel", template: "%s · Brigada y Emergencias" },
+  title: { default: "Sistema de Gestión de Amenazas - SST · Prebel", template: "%s · Amenazas SST" },
   description: "Plataforma de la Brigada de Emergencias: inspecciones, brigadistas y novedades",
-  applicationName: "Brigada y Emergencias",
+  applicationName: "Amenazas SST",
   appleWebApp: { capable: true, title: "Brigada", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],

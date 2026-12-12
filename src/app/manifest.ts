@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 // Web App Manifest: permite instalar la app en el celular (PWA).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Brigada y Emergencias · Prebel",
-    short_name: "Brigada",
-    description: "Inspecciones, brigadistas y novedades de la Brigada de Emergencias",
+    name: "Sistema de Gestión de Amenazas - SST · Prebel",
+    short_name: "Amenazas SST",
+    description: "Gestión de amenazas SST: inspecciones de equipos, novedades, Plan Navidad y brigada de emergencias",
     start_url: "/",
     scope: "/",
     display: "standalone",

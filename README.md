@@ -1,6 +1,7 @@
-# Brigada y Emergencias · Prebel
+# Sistema de Gestión de Amenazas - SST · Prebel
 
-Plataforma web y app instalable en el celular (PWA) de la Brigada de
+Plataforma web y app instalable en el celular (PWA) de Seguridad y Salud en el
+Trabajo (SST) y la Brigada de
 Emergencias: inspecciones de equipos, novedades, Plan Navidad y gestión de la
 brigada, con un solo usuario y una sola base de datos.
 
