@@ -31,6 +31,11 @@ export function formatDateTime(value: Date | string | null | undefined): string 
 }
 
 /** #000125 */
+/** Cantidad o medida legible (separador de miles y hasta un decimal), p. ej. 1.250 o 6,4. */
+export function formatQuantity(n: number): string {
+  return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(n);
+}
+
 export function formatNumber(n: number, digits = 6): string {
   return `#${String(n).padStart(digits, "0")}`;
 }

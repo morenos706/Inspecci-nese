@@ -24,7 +24,7 @@ import {
   type ResponseType,
   type WorkflowStatus,
 } from "../src/generated/prisma/client";
-import { ALL_PERMISSIONS, PERMISSIONS, SYSTEM_ROLES } from "../src/lib/permissions";
+import { ALL_PERMISSIONS, PERMISSIONS, ROLE_PERMISSION_GRANTS, SYSTEM_ROLES } from "../src/lib/permissions";
 import { scheduleFields } from "../src/lib/scheduling";
 import { expiryLabelFromQuestion } from "../src/lib/expiry";
 
@@ -81,6 +81,27 @@ async function seedCatalog() {
     }
     // Los demás roles existentes no se tocan: el administrador pudo personalizarlos.
   }
+
+  // Permisos de módulos nuevos para roles que ya existían (cada lote se aplica una sola vez).
+  const GRANTS_KEY = "seed.appliedRoleGrants";
+  const appliedRow = await db.systemSetting.findUnique({ where: { key: GRANTS_KEY } });
+  const applied = new Set(Array.isArray(appliedRow?.value) ? (appliedRow.value as string[]) : []);
+  for (const batch of ROLE_PERMISSION_GRANTS.filter((b) => !applied.has(b.id))) {
+    for (const [roleCode, perms] of Object.entries(batch.grants)) {
+      const role = await db.role.findUnique({ where: { code: roleCode }, select: { id: true } });
+      if (!role || roleCode === "ADMIN") continue;
+      await db.rolePermission.createMany({
+        data: (perms ?? []).map((p) => ({ roleId: role.id, permissionId: permissionIds.get(p)! })),
+        skipDuplicates: true,
+      });
+    }
+    applied.add(batch.id);
+  }
+  await db.systemSetting.upsert({
+    where: { key: GRANTS_KEY },
+    update: { value: [...applied] },
+    create: { key: GRANTS_KEY, value: [...applied], description: "Lotes de permisos aplicados a roles existentes (uso interno)" },
+  });
 
   const settings: { key: string; value: unknown; description: string }[] = [
     { key: "organization.name", value: "Prebel · Brigada de Emergencias", description: "Nombre de la organización (reportes y correos)" },

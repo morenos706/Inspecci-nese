@@ -21,6 +21,8 @@ import { requirePagePermission } from "@/server/auth/current-user";
 import { orNotFound } from "@/server/page-helpers";
 import { memberships } from "@/server/services/brigade.service";
 import { personRecords } from "@/server/services/training.service";
+import { personDrills } from "@/server/services/drills.service";
+import { DRILL_STATUS_LABELS } from "@/lib/drills";
 import { RECORD_STATUS_LABELS, RECORD_STATUS_TONES } from "@/lib/training";
 import { expiryISO } from "@/lib/expiry";
 import { canSeeSensitive, getPerson, maskDocument } from "@/server/services/people.service";
@@ -53,6 +55,8 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
   const age = ageOn(p.birthDate, today);
   const canTraining = user.permissions.has("training.read") || user.permissions.has("training.manage");
   const records = canTraining ? await personRecords(p.id) : [];
+  const canDrills = user.permissions.has("drills.read") || user.permissions.has("drills.manage");
+  const drills = canDrills ? await personDrills(p.id) : [];
   const sensitive = canSeeSensitive(user);
   const hidden = <span className="text-subtle">Restringido</span>;
   const docType = p.documentType
@@ -182,6 +186,34 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
                       </li>
                     );
                   })}
+                </ul>
+              )}
+            </Card>
+          )}
+          {canDrills && (
+            <Card>
+              <CardHeader title="Simulacros" description="Participación en simulacros y actividades de emergencia." />
+              {drills.length === 0 ? (
+                <CardBody className="text-sm text-muted">Sin participación registrada.</CardBody>
+              ) : (
+                <ul className="divide-y divide-border text-sm">
+                  {drills.map((x) => (
+                    <li key={x.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 sm:px-6">
+                      <div className="min-w-0">
+                        <Link href={`/brigade/drills/${x.drill.id}`} className="font-medium hover:underline">
+                          {x.drill.name}
+                        </Link>
+                        <span className="block text-xs text-subtle">
+                          {[formatDate(x.drill.date), x.drill.activityType, x.role, x.performance && `Desempeño: ${x.performance}`].filter(Boolean).join(" · ")}
+                        </span>
+                      </div>
+                      {x.drill.status === "DONE" ? (
+                        <Badge tone={x.attended ? "success" : "neutral"}>{x.attended ? "Asistió" : "No asistió"}</Badge>
+                      ) : (
+                        <Badge tone="info">{DRILL_STATUS_LABELS[x.drill.status]}</Badge>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               )}
             </Card>

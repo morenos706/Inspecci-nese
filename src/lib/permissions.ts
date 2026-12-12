@@ -72,6 +72,8 @@ export const PERMISSIONS = {
   "brigade.manage": { module: "Brigada", description: "Vincular y editar integrantes de la brigada" },
   "training.read": { module: "Brigada", description: "Consultar capacitaciones y formación" },
   "training.manage": { module: "Brigada", description: "Programar capacitaciones, registrar asistencia y formación" },
+  "drills.read": { module: "Brigada", description: "Consultar simulacros y actividades de emergencia" },
+  "drills.manage": { module: "Brigada", description: "Programar simulacros, registrar participantes, resultados y evidencias" },
 
   // Indicadores
   "dashboard.view": { module: "Indicadores", description: "Consultar dashboard" },
@@ -125,6 +127,7 @@ export const SYSTEM_ROLES = {
       "people.read",
       "brigade.read",
       "training.read",
+      "drills.read",
     ],
   },
   ACTION_OWNER: {
@@ -146,6 +149,7 @@ export const SYSTEM_ROLES = {
       "people.read",
       "brigade.read",
       "training.read",
+      "drills.read",
     ],
   },
   BRIGADE_COORDINATOR: {
@@ -159,6 +163,8 @@ export const SYSTEM_ROLES = {
       "brigade.manage",
       "training.read",
       "training.manage",
+      "drills.read",
+      "drills.manage",
       "elements.read.all",
       "inspections.read.all",
       "dashboard.view",
@@ -169,7 +175,7 @@ export const SYSTEM_ROLES = {
   EVAC_COORDINATOR: {
     name: "Coordinador de evacuación",
     description: "Consulta la brigada y gestiona su zona de evacuación",
-    permissions: ["people.read", "brigade.read", "training.read"],
+    permissions: ["people.read", "brigade.read", "training.read", "drills.read", "drills.manage"],
   },
 } as const satisfies Record<
   string,
@@ -177,6 +183,24 @@ export const SYSTEM_ROLES = {
 >;
 
 export type SystemRoleCode = keyof typeof SYSTEM_ROLES;
+
+/**
+ * Permisos que se agregaron a roles del sistema después de su creación. El
+ * seed aplica cada lote una sola vez (queda registrado), así los roles ya
+ * existentes en producción reciben los permisos de los módulos nuevos sin
+ * deshacer personalizaciones posteriores del administrador.
+ */
+export const ROLE_PERMISSION_GRANTS: { id: string; grants: Partial<Record<SystemRoleCode, readonly PermissionCode[]>> }[] = [
+  {
+    id: "2026-12-drills",
+    grants: {
+      PROCESS_OWNER: ["drills.read"],
+      VIEWER: ["drills.read"],
+      BRIGADE_COORDINATOR: ["drills.read", "drills.manage"],
+      EVAC_COORDINATOR: ["drills.read", "drills.manage"],
+    },
+  },
+];
 
 /** El rol ADMIN siempre conserva todos los permisos (evita bloquear el sistema). */
 export const LOCKED_ROLE_CODE: SystemRoleCode = "ADMIN";

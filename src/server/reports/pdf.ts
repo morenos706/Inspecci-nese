@@ -258,6 +258,20 @@ export class PdfBuilder {
     this.y -= h;
   }
 
+  /** Bloque de firmas: una línea por firmante, repartidas a lo ancho. */
+  signatures(labels: string[]) {
+    const gap = 18;
+    const colW = (this.width - gap * (labels.length - 1)) / labels.length;
+    this.ensure(52);
+    const lineY = this.y - 32;
+    labels.forEach((label, i) => {
+      const x = MARGIN + i * (colW + gap);
+      this.page.drawLine({ start: { x, y: lineY }, end: { x: x + colW, y: lineY }, thickness: 0.6, color: MUTED });
+      this.page.drawText(this.safe(label), { x, y: lineY - 11, size: 8, font: this.font, color: MUTED });
+    });
+    this.y = lineY - 20;
+  }
+
   async save(): Promise<Uint8Array> {
     const pages = this.doc.getPages();
     pages.forEach((p, i) => {

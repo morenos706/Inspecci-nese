@@ -69,7 +69,7 @@ export async function createActionPlanAction(_prev: ActionState, formData: FormD
 /** Quitar un archivo propio mientras la inspección o el plan siguen abiertos. */
 export async function deleteEvidenceAction(evidenceId: string): Promise<ActionState> {
   return runAction(async () => {
-    const ctx = await serviceContext(await requirePermission("evidences.upload"));
+    const ctx = await serviceContext(await requirePermission("evidences.upload", "drills.manage"));
     await evidences.deleteEvidence(parseInput(zId, evidenceId), ctx);
     return { ok: true, message: "Archivo eliminado." };
   });

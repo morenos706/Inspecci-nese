@@ -16,7 +16,8 @@ export interface EvidenceThumb {
 type Target =
   | { kind: "answer"; inspectionId: string; questionId: string }
   | { kind: "finding"; findingId: string }
-  | { kind: "actionPlan"; actionPlanId: string };
+  | { kind: "actionPlan"; actionPlanId: string }
+  | { kind: "drill"; drillId: string };
 
 /**
  * Evidencias: en el celular "Tomar foto" abre la cámara trasera y

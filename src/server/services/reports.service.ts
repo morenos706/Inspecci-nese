@@ -459,7 +459,7 @@ export async function buildReport(kind: ReportKind, filters: IndicatorFilters, u
 // Informe de una inspección (PDF con fotos)
 // ---------------------------------------------------------------------------
 
-async function readImage(storageKey: string): Promise<Uint8Array | null> {
+export async function readStoredFile(storageKey: string): Promise<Uint8Array | null> {
   const obj = await storage().get(storageKey);
   if (!obj) return null;
   const chunks: Uint8Array[] = [];
@@ -553,7 +553,7 @@ export async function buildInspectionPdf(inspectionId: string, user: CurrentUser
   // Registro fotográfico (JPG/PNG), agrupado: respuestas y hallazgos.
   const photos = [];
   for (const e of evidences.slice(0, 40)) {
-    const bytes = await readImage(e.storageKey);
+    const bytes = await readStoredFile(e.storageKey);
     const img = bytes ? await pdf.embedImage(bytes, e.mimeType) : null;
     if (img) photos.push(img);
   }

@@ -53,11 +53,27 @@ export interface PersonFormValues {
 type Option = { id: string; name: string };
 
 /** Lista de opciones fija que también conserva un valor antiguo fuera de la lista (datos migrados). */
-export function OptionSelect({ name, options, value }: { name: string; options: readonly string[]; value?: string | null }) {
+export function OptionSelect({
+  name,
+  options,
+  value,
+  emptyLabel = "—",
+  className,
+  disabled,
+  ariaLabel,
+}: {
+  name: string;
+  options: readonly string[];
+  value?: string | null;
+  emptyLabel?: string;
+  className?: string;
+  disabled?: boolean;
+  ariaLabel?: string;
+}) {
   const extra = value && !options.includes(value) ? [value] : [];
   return (
-    <Select name={name} defaultValue={value ?? ""}>
-      <option value="">—</option>
+    <Select name={name} defaultValue={value ?? ""} className={className} disabled={disabled} aria-label={ariaLabel}>
+      <option value="">{emptyLabel}</option>
       {[...extra, ...options].map((o) => (
         <option key={o} value={o}>
           {o}

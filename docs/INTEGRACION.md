@@ -89,3 +89,12 @@ probado y sus datos migrados.
   en la hoja de vida; cursos obligatorios configurables que calculan el
   estado de capacitación (Pendiente / En curso / Completa / Vencida) y la
   próxima fecha; recálculo diario; indicadores del plan anual.
+- 2c ✅ Simulacros: simulacros y actividades de emergencia (tipo, escenario,
+  alcance, objetivo, plan anual), convocatoria individual o por grupos
+  (brigadistas, coordinadores, comité) de la sede, rol, asistencia y
+  desempeño de cada participante, cierre (solo en o después de la fecha),
+  resultados (personas evacuadas, tiempos de respuesta y evacuación,
+  hallazgos, acciones de mejora, informe final), evidencias (fotos y PDF),
+  informe PDF con firmas, participación en la hoja de vida e indicadores del
+  plan anual. Permisos `drills.read` / `drills.manage`; los roles existentes
+  los reciben automáticamente al desplegar (lotes de permisos del seed).

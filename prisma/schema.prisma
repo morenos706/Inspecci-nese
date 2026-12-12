@@ -120,6 +120,13 @@ enum MemberStatus {
   SUSPENDED
 }
 
+enum DrillStatus {
+  PROGRAMMED
+  DONE
+  CANCELLED
+  RESCHEDULED
+}
+
 enum TrainingSessionStatus {
   PROGRAMMED
   DONE
@@ -203,6 +210,7 @@ model User {
   peopleCreated          Person[]          @relation("PersonCreatedBy")
   trainingSessions       TrainingSession[]
   trainingRecords        TrainingRecord[]
+  drills                 Drill[]
 
   @@index([active, deletedAt])
   @@map("users")
@@ -349,6 +357,7 @@ model Site {
   findings         Finding[]
   people           Person[]
   trainingSessions TrainingSession[]
+  drills           Drill[]
 
   @@index([active, deletedAt])
   @@map("sites")
@@ -434,6 +443,7 @@ model Person {
   memberships            BrigadeMember[]
   trainingRecords        TrainingRecord[]
   trainingParticipations TrainingParticipant[]
+  drillParticipations    DrillParticipant[]
 
   @@index([lastName, firstName])
   @@index([siteId, active])
@@ -920,6 +930,7 @@ model Evidence {
   answerId     String?
   findingId    String?
   actionPlanId String?
+  drillId      String?
   description  String?
   createdAt    DateTime     @default(now())
   deletedAt    DateTime?
@@ -930,12 +941,14 @@ model Evidence {
   answer     InspectionAnswer? @relation(fields: [answerId], references: [id], onDelete: Restrict)
   finding    Finding?          @relation(fields: [findingId], references: [id], onDelete: Restrict)
   actionPlan ActionPlan?       @relation(fields: [actionPlanId], references: [id], onDelete: Restrict)
+  drill      Drill?            @relation(fields: [drillId], references: [id], onDelete: Restrict)
 
   @@index([inspectionId])
   @@index([answerId])
   @@index([findingId])
   @@index([actionPlanId])
   @@index([elementId])
+  @@index([drillId])
   @@map("evidences")
 }
 
@@ -1015,4 +1028,62 @@ model SystemSetting {
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("system_settings")
+}
+
+// -----------------------------------------------------------------------------
+// Simulacros y actividades de emergencia
+// -----------------------------------------------------------------------------
+
+model Drill {
+  id                String      @id @default(cuid())
+  number            Int         @unique @default(autoincrement())
+  name              String
+  activityType      String // Simulacro, Simulación de escritorio, Entrenamiento…
+  threat            String? // Escenario / amenaza
+  date              DateTime // día calendario a las 12:00 UTC
+  time              String? // HH:MM
+  siteId            String?
+  scope             String? // áreas, pisos, edificios
+  objective         String?
+  responsibles      String?
+  inAnnualPlan      Boolean     @default(true)
+  status            DrillStatus @default(PROGRAMMED)
+  evacuatedCount    Int?
+  responseMinutes   Float?
+  evacuationMinutes Float?
+  results           String?
+  findings          String?
+  improvements      String?
+  finalReport       String?
+  closedAt          DateTime?
+  createdById       String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  site         Site?              @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  createdBy    User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  participants DrillParticipant[]
+  evidences    Evidence[]
+
+  @@index([date])
+  @@index([status, date])
+  @@map("drills")
+}
+
+model DrillParticipant {
+  id          String   @id @default(cuid())
+  drillId     String
+  personId    String
+  role        String? // rol en el simulacro: líder, evacuación, primeros auxilios…
+  attended    Boolean?
+  performance String?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  drill  Drill  @relation(fields: [drillId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  @@unique([drillId, personId])
+  @@index([personId])
+  @@map("drill_participants")
 }
