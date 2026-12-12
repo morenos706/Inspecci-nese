@@ -39,7 +39,7 @@ function NavLinks({ sections, pathname, onNavigate }: { sections: NavSection[]; 
           )}
           <ul className="space-y-1">
             {section.items.map((item) => {
-              const active = isActivePath(pathname, item.href);
+              const active = isActivePath(pathname, item.href, item.exact);
               return (
                 <li key={item.href}>
                   <Link
@@ -184,7 +184,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
       >
         <ul className="flex">
           {mobileItems.map((item) => {
-            const active = isActivePath(pathname, item.href);
+            const active = isActivePath(pathname, item.href, item.exact);
             return (
               <li key={item.href} className="flex-1">
                 <Link

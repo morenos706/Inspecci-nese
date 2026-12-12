@@ -121,7 +121,8 @@ async function validateReferences(input: PersonInput, personId?: string) {
   if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
-function data(input: PersonInput) {
+/** Valores a guardar de la ficha (también los usa la carga masiva). */
+export function personData(input: PersonInput) {
   return {
     documentType: (input.documentType ?? null) as string | null,
     documentNumber: input.documentNumber,
@@ -163,7 +164,7 @@ function data(input: PersonInput) {
 type PersonRow = Awaited<ReturnType<typeof getPerson>>;
 
 /** Campos editables de la ficha, tal como están guardados. */
-function pickPersonFields(p: PersonRow): ReturnType<typeof data> {
+export function pickPersonFields(p: Omit<PersonRow, "site" | "process" | "user" | "createdBy">): ReturnType<typeof personData> {
   return {
     documentType: p.documentType,
     documentNumber: p.documentNumber,
@@ -203,7 +204,7 @@ function pickPersonFields(p: PersonRow): ReturnType<typeof data> {
 }
 
 /** Valores comparables (fechas como día) para el diff de auditoría. */
-function comparable(d: ReturnType<typeof data>) {
+export function comparablePerson(d: ReturnType<typeof personData>) {
   return {
     ...d,
     birthDate: d.birthDate ? expiryISO(d.birthDate) : null,
@@ -213,10 +214,10 @@ function comparable(d: ReturnType<typeof data>) {
 
 export async function createPerson(input: PersonInput, ctx: ServiceContext) {
   await validateReferences(input);
-  const values = data(input);
+  const values = personData(input);
   return db.$transaction(async (tx) => {
     const person = await tx.person.create({ data: { ...values, createdById: ctx.user.id }, select: { id: true } });
-    await audit(auditCtx(ctx), { action: "person.create", entityType: "Person", entityId: person.id, after: comparable(values) }, tx);
+    await audit(auditCtx(ctx), { action: "person.create", entityType: "Person", entityId: person.id, after: comparablePerson(values) }, tx);
     return person;
   });
 }
@@ -232,11 +233,11 @@ export async function updatePerson(input: PersonInput & { id: string }, ctx: Ser
     }
   }
   await validateReferences(input, input.id);
-  const values = data(input);
-  const before = comparable({
+  const values = personData(input);
+  const before = comparablePerson({
     ...pickPersonFields(current),
   });
-  const changes = diff(before, comparable(values));
+  const changes = diff(before, comparablePerson(values));
   if (!changes.changed) return;
   await db.$transaction(async (tx) => {
     await tx.person.update({ where: { id: input.id }, data: values });

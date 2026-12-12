@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pencil, Plus } from "lucide-react";
+import { FileSpreadsheet, FileText, Pencil, Plus } from "lucide-react";
 import { ActiveBadge, Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -79,11 +79,19 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
         description={[p.jobTitle, p.process?.name, p.site?.name].filter(Boolean).join(" · ") || undefined}
         back={{ href: "/brigade/people", label: "Personas" }}
         actions={
-          user.permissions.has("people.manage") && (
-            <ButtonLink href={`/brigade/people/${p.id}/edit`} variant="outline">
-              <Pencil className="h-4 w-4" aria-hidden /> Editar
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={`/api/reports/person/${p.id}`} variant="outline" prefetch={false}>
+              <FileText className="h-4 w-4" aria-hidden /> Hoja de vida PDF
             </ButtonLink>
-          )
+            <ButtonLink href={`/api/reports/person/${p.id}?format=xlsx`} variant="outline" prefetch={false}>
+              <FileSpreadsheet className="h-4 w-4" aria-hidden /> Excel
+            </ButtonLink>
+            {user.permissions.has("people.manage") && (
+              <ButtonLink href={`/brigade/people/${p.id}/edit`} variant="outline">
+                <Pencil className="h-4 w-4" aria-hidden /> Editar
+              </ButtonLink>
+            )}
+          </div>
         }
       />
       <div className="grid gap-6 lg:grid-cols-3">

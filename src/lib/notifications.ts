@@ -35,19 +35,31 @@ export function notificationTone(type: string, title = ""): NotificationTone {
     case "action_plan.overdue":
     case "finding.critical":
     case "inspections.overdue":
+    case "commitment.overdue":
+    case "training.certificate_expired":
       return "danger";
     case "action_plan.due_soon":
     case "element.expiry_soon":
     case "action_plan.rejected":
     case "inspection.review":
+    case "commitment.due_soon":
+    case "training.certificate_expiring":
+    case "equipment.digest":
+    case "training.pending_digest":
+    case "brigade.status_change":
       return "warning";
     case "action_plan.verified":
     case "action_plan.closed":
     case "inspection.reviewed":
+    case "brigade.welcome":
+    case "brigade.birthday":
+    case "brigade.birthday_greeting":
       return "success";
     case "action_plan.assigned":
     case "action_plan.solved":
     case "inspections.digest":
+    case "training.session_soon":
+    case "drill.soon":
       return "primary";
     default:
       return "neutral";

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Plus, ShieldPlus } from "lucide-react";
+import { FileSpreadsheet, FileText, Plus, ShieldPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -48,11 +48,19 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
               : "Integrantes del comité de emergencias y su rol."
         }
         actions={
-          canManage && (
-            <ButtonLink href={`/brigade/members/${slug}/new`}>
-              <Plus className="h-4 w-4" aria-hidden /> Nuevo
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={`/api/reports/brigade?format=xlsx&role=${role}`} variant="outline" prefetch={false}>
+              <FileSpreadsheet className="h-4 w-4" aria-hidden /> Excel
             </ButtonLink>
-          )
+            <ButtonLink href={`/api/reports/brigade?format=pdf&role=${role}`} variant="outline" prefetch={false}>
+              <FileText className="h-4 w-4" aria-hidden /> PDF
+            </ButtonLink>
+            {canManage && (
+              <ButtonLink href={`/brigade/members/${slug}/new`}>
+                <Plus className="h-4 w-4" aria-hidden /> Nuevo
+              </ButtonLink>
+            )}
+          </div>
         }
       />
       <Card>

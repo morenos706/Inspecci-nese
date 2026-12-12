@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyMemberStatus, notifyMemberWelcome } from "@/server/services/brigade-alerts.service";
 import { db } from "@/server/db";
 import { Prisma, type BrigadeRole, type MemberStatus } from "@/generated/prisma/client";
 import { audit, diff } from "@/server/audit";
@@ -181,6 +182,7 @@ export async function createMember(input: MemberInput, ctx: ServiceContext) {
           { action: "brigade.member_create", entityType: "BrigadeMember", entityId: member.id, after: { ...comparable(values), code, role: input.role, personId: input.personId } },
           tx,
         );
+        await notifyMemberWelcome({ id: member.id, code, role: input.role, personId: input.personId }, ctx.user.id, tx);
         return member;
       });
     } catch (error) {
@@ -228,6 +230,9 @@ export async function updateMember(input: MemberInput & { id: string }, ctx: Ser
       { action: "brigade.member_update", entityType: "BrigadeMember", entityId: input.id, before: changes.before, after: changes.after },
       tx,
     );
+    if (current.status !== values.status) {
+      await notifyMemberStatus(current, current.status, values.status, values.statusReason, ctx.user.id, tx);
+    }
   });
 }
 

@@ -230,6 +230,25 @@ export const ROLE_PERMISSION_GRANTS: { id: string; grants: Partial<Record<System
       EVAC_COORDINATOR: ["equipment.read"],
     },
   },
+  {
+    // Personas, brigada y formación (partes 2a y 2b) se crearon antes de este
+    // mecanismo: los roles de consulta que ya existían no los recibieron.
+    id: "2026-12-brigade-read",
+    grants: {
+      PROCESS_OWNER: ["people.read", "brigade.read", "training.read"],
+      VIEWER: ["people.read", "brigade.read", "training.read"],
+      BRIGADE_COORDINATOR: [
+        "people.read",
+        "people.read.sensitive",
+        "people.manage",
+        "brigade.read",
+        "brigade.manage",
+        "training.read",
+        "training.manage",
+      ],
+      EVAC_COORDINATOR: ["people.read", "brigade.read", "training.read"],
+    },
+  },
 ];
 
 /** El rol ADMIN siempre conserva todos los permisos (evita bloquear el sistema). */

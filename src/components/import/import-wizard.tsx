@@ -88,7 +88,23 @@ function IssueTable({ title, rows }: { title: string; rows: RowIssue[] }) {
   );
 }
 
-export function ImportWizard() {
+interface WizardProps {
+  endpoint?: string;
+  templateHref?: string;
+  templateDescription?: string;
+  templateHint?: string;
+  doneHref?: string;
+  doneLabel?: string;
+}
+
+export function ImportWizard({
+  endpoint = "/api/import",
+  templateHref = "/api/import/template",
+  templateDescription = "Incluye instrucciones, listas desplegables y hojas para sedes, procesos, tipos de equipo con sus preguntas, zonas e inventario.",
+  templateHint = "Llena solo las hojas que necesites: un solo archivo puede crear sedes, procesos, tipos de equipo con su cuestionario de inspección, zonas y el inventario. Los responsables deben existir como usuarios.",
+  doneHref = "/inventory",
+  doneLabel = "Ver inventario",
+}: WizardProps = {}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -102,7 +118,7 @@ export function ImportWizard() {
       const form = new FormData();
       form.set("file", f);
       form.set("mode", mode);
-      const res = await fetch("/api/import", { method: "POST", body: form });
+      const res = await fetch(endpoint, { method: "POST", body: form });
       const data = await res.json().catch(() => ({ ok: false, message: "Respuesta inválida del servidor" }));
       if (!res.ok || !data.ok) throw new Error(data.message ?? "No se pudo procesar el archivo");
       if (mode === "preview") setPreview(data.preview);
@@ -135,8 +151,8 @@ export function ImportWizard() {
             <p className="text-sm text-muted">Se están enviando {invited} correo(s) de bienvenida para que cada usuario defina su contraseña.</p>
           )}
           <div className="flex gap-2">
-            <Link href="/inventory" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">
-              Ver inventario
+            <Link href={doneHref} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">
+              {doneLabel}
             </Link>
             <Button
               variant="outline"
@@ -159,16 +175,13 @@ export function ImportWizard() {
       <Card>
         <CardHeader
           title="1. Descarga la plantilla"
-          description="Incluye instrucciones, listas desplegables y hojas para sedes, procesos, tipos de equipo con sus preguntas, zonas e inventario."
+          description={templateDescription}
         />
         <CardBody>
-          <a href="/api/import/template" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary-soft px-4 text-sm font-medium text-primary hover:bg-primary-soft-hover">
+          <a href={templateHref} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary-soft px-4 text-sm font-medium text-primary hover:bg-primary-soft-hover">
             <Download className="h-4 w-4" aria-hidden /> Descargar plantilla Excel
           </a>
-          <p className="mt-2 text-xs text-subtle">
-            Llena solo las hojas que necesites: un solo archivo puede crear sedes, procesos, tipos de equipo con su cuestionario de
-            inspección, zonas y el inventario. Los responsables deben existir como usuarios.
-          </p>
+          <p className="mt-2 text-xs text-subtle">{templateHint}</p>
         </CardBody>
       </Card>
 

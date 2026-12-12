@@ -13,6 +13,7 @@ import {
   Siren,
   NotebookPen,
   Shirt,
+  Gauge,
   ListTodo,
   QrCode,
   TriangleAlert,
@@ -35,6 +36,8 @@ export interface NavItem {
   anyOf?: PermissionCode[];
   /** Aparece en la barra inferior del móvil. */
   mobile?: boolean;
+  /** Activo solo en la ruta exacta (no en sus subrutas). */
+  exact?: boolean;
 }
 
 export interface NavSection {
@@ -108,6 +111,7 @@ export const NAVIGATION: NavSection[] = [
   {
     title: "Brigada",
     items: [
+      { href: "/brigade", label: "Tablero brigada", icon: Gauge, anyOf: ["brigade.read", "brigade.manage"], exact: true },
       { href: "/brigade/members/brigadistas", label: "Brigadistas", icon: ShieldPlus, anyOf: ["brigade.read", "brigade.manage"] },
       { href: "/brigade/members/coordinadores", label: "Coordinadores", icon: DoorOpen, anyOf: ["brigade.read", "brigade.manage"] },
       { href: "/brigade/members/comite", label: "Comité", icon: UsersRound, anyOf: ["brigade.read", "brigade.manage"] },
@@ -145,6 +149,6 @@ export function visibleNavigation(permissions: readonly string[]): NavSection[] 
   })).filter((section) => section.items.length > 0);
 }
 
-export function isActivePath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+export function isActivePath(pathname: string, href: string, exact = false) {
+  return pathname === href || (!exact && pathname.startsWith(`${href}/`));
 }

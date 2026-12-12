@@ -1,4 +1,4 @@
-import { Contact, Plus } from "lucide-react";
+import { Contact, FileUp, Plus } from "lucide-react";
 import { ActiveBadge, Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,9 +29,14 @@ export default async function PeoplePage({ searchParams }: PageProps<"/brigade/p
         description="Ficha única de cada persona de la brigada, el comité y las novedades."
         actions={
           canManage && (
-            <ButtonLink href="/brigade/people/new">
-              <Plus className="h-4 w-4" aria-hidden /> Nueva persona
-            </ButtonLink>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href="/brigade/import" variant="outline">
+                <FileUp className="h-4 w-4" aria-hidden /> Importar Excel
+              </ButtonLink>
+              <ButtonLink href="/brigade/people/new">
+                <Plus className="h-4 w-4" aria-hidden /> Nueva persona
+              </ButtonLink>
+            </div>
           )
         }
       />

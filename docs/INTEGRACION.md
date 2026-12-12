@@ -117,3 +117,19 @@ probado y sus datos migrados.
   consolidado de tallas, pedido sugerido y alertas de stock mínimo; dotación
   en la hoja de vida (completa / parcial / pendiente). Permisos
   `equipment.read` / `equipment.manage`.
+- 2f ✅ Alertas, tablero, importación y reportes: alertas programadas en el
+  job (`generateBrigadeAlerts`, idempotentes por `dedupeKey`): cumpleaños a
+  7 días (coordinadores) y saludo el mismo día, certificados que vencen en
+  ≤ 30 / 7 días o vencidos sin renovar, capacitaciones y simulacros a 3 días
+  (convocados con usuario), compromisos a 5 días y vencidos (semanal),
+  resumen semanal de dotación (pendientes > 15 días y stock mínimo) y de
+  formación pendiente; avisos de bienvenida al vincular y de cambio de
+  estado. Tablero `/brigade` (integrantes, formación, próximas actividades a
+  30 días, compromisos, dotación, cumpleaños con permiso de datos sensibles
+  y certificados por vencer). Carga masiva de personas e integrantes desde
+  Excel (`/brigade/import`: por documento, solo actualiza celdas con valor,
+  enlaza usuario por correo, asigna códigos BRG/CEV/CME, vista previa por
+  fila y transacción única). Consolidado de la brigada (Excel/PDF, por rol) y
+  hoja de vida PDF/Excel; los datos sensibles solo con
+  `people.read.sensitive`. Lote de permisos `2026-12-brigade-read` para los
+  roles de consulta creados antes de las partes 2a/2b.
