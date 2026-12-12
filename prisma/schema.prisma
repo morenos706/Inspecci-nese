@@ -120,6 +120,19 @@ enum MemberStatus {
   SUSPENDED
 }
 
+enum EquipmentMovementType {
+  IN
+  DELIVERY
+  ADJUSTMENT
+  WRITE_OFF
+}
+
+enum EquipmentDeliveryStatus {
+  PENDING
+  DELIVERED
+  CANCELLED
+}
+
 enum CommitmentStatus {
   PENDING
   IN_PROGRESS
@@ -196,30 +209,32 @@ model User {
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
 
-  responsibleElements    Element[]          @relation("ElementResponsible")
-  inspections            Inspection[]       @relation("InspectionInspector")
-  inspectionsReviewed    Inspection[]       @relation("InspectionReviewer")
-  findingsResponsible    Finding[]          @relation("FindingResponsible")
-  findingsCreated        Finding[]          @relation("FindingCreatedBy")
-  findingsVerified       Finding[]          @relation("FindingVerifiedBy")
-  findingsClosed         Finding[]          @relation("FindingClosedBy")
-  actionPlansResponsible ActionPlan[]       @relation("ActionPlanResponsible")
-  actionPlansCreated     ActionPlan[]       @relation("ActionPlanCreatedBy")
-  actionPlansSolved      ActionPlan[]       @relation("ActionPlanSolvedBy")
-  actionPlansVerified    ActionPlan[]       @relation("ActionPlanVerifiedBy")
-  actionPlansClosed      ActionPlan[]       @relation("ActionPlanClosedBy")
+  responsibleElements    Element[]           @relation("ElementResponsible")
+  inspections            Inspection[]        @relation("InspectionInspector")
+  inspectionsReviewed    Inspection[]        @relation("InspectionReviewer")
+  findingsResponsible    Finding[]           @relation("FindingResponsible")
+  findingsCreated        Finding[]           @relation("FindingCreatedBy")
+  findingsVerified       Finding[]           @relation("FindingVerifiedBy")
+  findingsClosed         Finding[]           @relation("FindingClosedBy")
+  actionPlansResponsible ActionPlan[]        @relation("ActionPlanResponsible")
+  actionPlansCreated     ActionPlan[]        @relation("ActionPlanCreatedBy")
+  actionPlansSolved      ActionPlan[]        @relation("ActionPlanSolvedBy")
+  actionPlansVerified    ActionPlan[]        @relation("ActionPlanVerifiedBy")
+  actionPlansClosed      ActionPlan[]        @relation("ActionPlanClosedBy")
   actionPlanEvents       ActionPlanEvent[]
   evidences              Evidence[]
   notifications          Notification[]
   auditLogs              AuditLog[]
   settingsUpdated        SystemSetting[]
-  person                 Person?            @relation("PersonUser")
-  peopleCreated          Person[]           @relation("PersonCreatedBy")
+  person                 Person?             @relation("PersonUser")
+  peopleCreated          Person[]            @relation("PersonCreatedBy")
   trainingSessions       TrainingSession[]
   trainingRecords        TrainingRecord[]
   drills                 Drill[]
   committeeMeetings      CommitteeMeeting[]
   commitmentsCreated     Commitment[]
+  equipmentMovements     EquipmentMovement[]
+  equipmentDeliveries    EquipmentDelivery[]
 
   @@index([active, deletedAt])
   @@map("users")
@@ -455,6 +470,7 @@ model Person {
   drillParticipations    DrillParticipant[]
   meetingAttendances     MeetingAttendee[]
   commitments            Commitment[]
+  equipmentDeliveries    EquipmentDelivery[]
 
   @@index([lastName, firstName])
   @@index([siteId, active])
@@ -1166,4 +1182,75 @@ model Commitment {
   @@index([responsibleId])
   @@index([meetingId])
   @@map("commitments")
+}
+
+// -----------------------------------------------------------------------------
+// Dotación de la brigada: inventario, kárdex y entregas
+// -----------------------------------------------------------------------------
+
+model EquipmentItem {
+  id        String   @id @default(cuid())
+  category  String // Camiseta, Pantalón, Botas…
+  name      String
+  size      String? // talla / referencia
+  stock     Int      @default(0) // solo cambia con movimientos
+  minStock  Int      @default(0)
+  unit      String   @default("Unidad")
+  location  String?
+  supplier  String?
+  notes     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movements  EquipmentMovement[]
+  deliveries EquipmentDelivery[]
+
+  @@index([category, size])
+  @@map("equipment_items")
+}
+
+model EquipmentMovement {
+  id          String                @id @default(cuid())
+  itemId      String
+  type        EquipmentMovementType
+  quantity    Int // variación de existencias (+ ingreso, − salida)
+  date        DateTime // día calendario a las 12:00 UTC
+  responsible String?
+  deliveryId  String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime              @default(now())
+
+  item      EquipmentItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  delivery  EquipmentDelivery? @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+  createdBy User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([itemId, createdAt])
+  @@map("equipment_movements")
+}
+
+model EquipmentDelivery {
+  id          String                  @id @default(cuid())
+  personId    String
+  category    String
+  size        String?
+  quantity    Int                     @default(1)
+  itemId      String?
+  status      EquipmentDeliveryStatus @default(PENDING)
+  deliveredOn DateTime?
+  deliveredBy String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  person    Person              @relation(fields: [personId], references: [id], onDelete: Restrict)
+  item      EquipmentItem?      @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  createdBy User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  movements EquipmentMovement[]
+
+  @@index([personId, status])
+  @@index([status, category])
+  @@map("equipment_deliveries")
 }

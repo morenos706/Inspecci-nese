@@ -19,6 +19,7 @@ export function FilterBar({
   selects,
   resetHref,
   hidden = {},
+  search = true,
 }: {
   q?: string;
   placeholder?: string;
@@ -26,6 +27,8 @@ export function FilterBar({
   resetHref: string;
   /** Parámetros que se conservan al filtrar (p.ej. la pestaña activa). */
   hidden?: Record<string, string | undefined>;
+  /** Muestra el cuadro de búsqueda libre (por defecto sí). */
+  search?: boolean;
 }) {
   const active = Boolean(q) || selects.some((s) => s.value);
   return (
@@ -35,14 +38,33 @@ export function FilterBar({
       method="get"
       className="space-y-2 border-b border-border p-4"
     >
-      {Object.entries(hidden).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" aria-hidden />
-        <Input name="q" defaultValue={q} placeholder={placeholder} aria-label="Buscar" className="pl-9" type="search" />
-      </div>
+      {Object.entries(hidden).map(
+        ([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />,
+      )}
+      {search && (
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle"
+            aria-hidden
+          />
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder={placeholder}
+            aria-label="Buscar"
+            className="pl-9"
+            type="search"
+          />
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {selects.map((s) => (
-          <Select key={s.name} name={s.name} defaultValue={s.value ?? ""} aria-label={s.label}>
+          <Select
+            key={s.name}
+            name={s.name}
+            defaultValue={s.value ?? ""}
+            aria-label={s.label}
+          >
             <option value="">{s.label}: todos</option>
             {s.options.map((o) => (
               <option key={o.value} value={o.value}>

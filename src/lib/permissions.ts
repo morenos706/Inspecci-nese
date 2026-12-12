@@ -76,6 +76,8 @@ export const PERMISSIONS = {
   "drills.manage": { module: "Brigada", description: "Programar simulacros, registrar participantes, resultados y evidencias" },
   "committee.read": { module: "Brigada", description: "Consultar reuniones, actas y compromisos del comité" },
   "committee.manage": { module: "Brigada", description: "Registrar reuniones y actas del comité y gestionar compromisos" },
+  "equipment.read": { module: "Brigada", description: "Consultar inventario y entregas de dotación" },
+  "equipment.manage": { module: "Brigada", description: "Gestionar inventario de dotación, movimientos y entregas" },
 
   // Indicadores
   "dashboard.view": { module: "Indicadores", description: "Consultar dashboard" },
@@ -131,6 +133,7 @@ export const SYSTEM_ROLES = {
       "training.read",
       "drills.read",
       "committee.read",
+      "equipment.read",
     ],
   },
   ACTION_OWNER: {
@@ -154,6 +157,7 @@ export const SYSTEM_ROLES = {
       "training.read",
       "drills.read",
       "committee.read",
+      "equipment.read",
     ],
   },
   BRIGADE_COORDINATOR: {
@@ -171,6 +175,8 @@ export const SYSTEM_ROLES = {
       "drills.manage",
       "committee.read",
       "committee.manage",
+      "equipment.read",
+      "equipment.manage",
       "elements.read.all",
       "inspections.read.all",
       "dashboard.view",
@@ -181,7 +187,7 @@ export const SYSTEM_ROLES = {
   EVAC_COORDINATOR: {
     name: "Coordinador de evacuación",
     description: "Consulta la brigada y gestiona su zona de evacuación",
-    permissions: ["people.read", "brigade.read", "training.read", "drills.read", "drills.manage", "committee.read"],
+    permissions: ["people.read", "brigade.read", "training.read", "drills.read", "drills.manage", "committee.read", "equipment.read"],
   },
 } as const satisfies Record<
   string,
@@ -213,6 +219,15 @@ export const ROLE_PERMISSION_GRANTS: { id: string; grants: Partial<Record<System
       VIEWER: ["committee.read"],
       BRIGADE_COORDINATOR: ["committee.read", "committee.manage"],
       EVAC_COORDINATOR: ["committee.read"],
+    },
+  },
+  {
+    id: "2026-12-equipment",
+    grants: {
+      PROCESS_OWNER: ["equipment.read"],
+      VIEWER: ["equipment.read"],
+      BRIGADE_COORDINATOR: ["equipment.read", "equipment.manage"],
+      EVAC_COORDINATOR: ["equipment.read"],
     },
   },
 ];

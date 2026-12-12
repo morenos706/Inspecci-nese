@@ -107,3 +107,13 @@ probado y sus datos migrados.
   (cumplido = 100 % con fecha de cierre; vencido si sigue abierto después de
   la fecha límite), resumen de abiertos / vencidos / cumplimiento y
   compromisos en la hoja de vida. Permisos `committee.read` / `committee.manage`.
+- 2e ✅ Dotación: inventario por elemento y talla con existencia inicial,
+  stock mínimo, ubicación y proveedor; kárdex (ingresos, entregas, ajustes y
+  bajas) con descuento atómico que nunca deja existencias negativas; entregas
+  a integrantes (pendiente / entregado / cancelado) que descuentan del
+  elemento de la misma categoría y talla y se revierten al cambiar o
+  eliminar; generación de pendientes por kit para un grupo y sede con la
+  talla de cada hoja de vida (omite duplicados salvo reposición);
+  consolidado de tallas, pedido sugerido y alertas de stock mínimo; dotación
+  en la hoja de vida (completa / parcial / pendiente). Permisos
+  `equipment.read` / `equipment.manage`.

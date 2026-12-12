@@ -24,6 +24,8 @@ import { personRecords } from "@/server/services/training.service";
 import { personDrills } from "@/server/services/drills.service";
 import { DRILL_STATUS_LABELS } from "@/lib/drills";
 import { personCommitments } from "@/server/services/committee.service";
+import { personDeliveries } from "@/server/services/equipment.service";
+import { DELIVERY_STATUS_LABELS, DELIVERY_STATUS_TONES, deliverySummary, SUMMARY_LABELS, SUMMARY_TONES } from "@/lib/equipment";
 import { COMMITMENT_STATUS_LABELS, COMMITMENT_STATUS_TONES, isCommitmentOverdue } from "@/lib/committee";
 import { RECORD_STATUS_LABELS, RECORD_STATUS_TONES } from "@/lib/training";
 import { expiryISO } from "@/lib/expiry";
@@ -61,6 +63,9 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
   const drills = canDrills ? await personDrills(p.id) : [];
   const canCommittee = user.permissions.has("committee.read") || user.permissions.has("committee.manage");
   const commitments = canCommittee ? await personCommitments(p.id) : [];
+  const canEquipment = user.permissions.has("equipment.read") || user.permissions.has("equipment.manage");
+  const deliveries = canEquipment ? await personDeliveries(p.id) : [];
+  const equipmentState = deliverySummary(deliveries);
   const sensitive = canSeeSensitive(user);
   const hidden = <span className="text-subtle">Restringido</span>;
   const docType = p.documentType
@@ -216,6 +221,43 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
                       ) : (
                         <Badge tone="info">{DRILL_STATUS_LABELS[x.drill.status]}</Badge>
                       )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+          {canEquipment && (
+            <Card>
+              <CardHeader
+                title="Dotación"
+                description={equipmentState ? undefined : "Elementos entregados y pendientes."}
+                actions={
+                  <span className="flex items-center gap-2">
+                    {equipmentState && <Badge tone={SUMMARY_TONES[equipmentState]}>Entrega {SUMMARY_LABELS[equipmentState].toLowerCase()}</Badge>}
+                    {user.permissions.has("equipment.manage") && (
+                      <ButtonLink href={`/brigade/equipment/deliveries/new?person=${p.id}`} variant="outline" size="sm">
+                        <Plus className="h-4 w-4" aria-hidden /> Entrega
+                      </ButtonLink>
+                    )}
+                  </span>
+                }
+              />
+              {deliveries.length === 0 ? (
+                <CardBody className="text-sm text-muted">Sin entregas registradas.</CardBody>
+              ) : (
+                <ul className="divide-y divide-border text-sm">
+                  {deliveries.map((d) => (
+                    <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+                      <Link href={`/brigade/equipment/deliveries/${d.id}`} className="font-medium hover:underline">
+                        {d.category}
+                        {d.size ? ` · ${d.size}` : ""}
+                        {d.quantity > 1 ? ` ×${d.quantity}` : ""}
+                      </Link>
+                      <span className="flex items-center gap-2 text-xs text-subtle">
+                        {d.deliveredOn && formatDate(d.deliveredOn)}
+                        <Badge tone={DELIVERY_STATUS_TONES[d.status]}>{DELIVERY_STATUS_LABELS[d.status]}</Badge>
+                      </span>
                     </li>
                   ))}
                 </ul>
