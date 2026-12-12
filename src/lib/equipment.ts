@@ -1,36 +1,17 @@
 /**
- * Dotación de la brigada (código puro, probado en tests/unit). Mismas
- * categorías y reglas que SIGBE para que los datos migrados coincidan.
+ * Dotación de la brigada (código puro, probado en tests/unit). La dotación
+ * se limita a camisa, pantalón y zapatos (la talla sale de la hoja de vida).
  */
 import type { EquipmentDeliveryStatus, EquipmentMovementType } from "@/generated/prisma/enums";
 import type { BadgeTone } from "@/components/ui/badge";
 
-export const EQUIPMENT_CATEGORIES = [
-  "Camiseta",
-  "Pantalón",
-  "Botas",
-  "Chaqueta",
-  "Chaleco",
-  "Casco",
-  "Guantes",
-  "Linterna",
-  "Silbato",
-  "Botiquín",
-  "Radio",
-  "Camilla",
-  "Brazalete",
-  "Otro",
-] as const;
+export const EQUIPMENT_CATEGORIES = ["Camisa", "Pantalón", "Zapatos"] as const;
 
 /** Campo de talla de la persona que corresponde a cada categoría de dotación. */
 export const SIZE_FIELD_BY_CATEGORY = {
-  Camiseta: "shirtSize",
+  Camisa: "shirtSize",
   Pantalón: "pantsSize",
-  Botas: "bootSize",
-  Chaqueta: "jacketSize",
-  Chaleco: "vestSize",
-  Casco: "helmetSize",
-  Guantes: "gloveSize",
+  Zapatos: "bootSize",
 } as const;
 export type SizeField = (typeof SIZE_FIELD_BY_CATEGORY)[keyof typeof SIZE_FIELD_BY_CATEGORY];
 

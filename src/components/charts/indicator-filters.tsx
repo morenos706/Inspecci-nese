@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { PeriodPicker } from "@/components/charts/period-picker";
 import { addDaysISO } from "@/lib/utils";
 
 interface Option {
@@ -29,9 +30,9 @@ export function IndicatorFilters({
 }: {
   /** Página a la que apuntan los atajos y "Limpiar" (el formulario envía a la página actual). */
   basePath?: string;
-  values: { from: string; to: string; process?: string; site?: string; type?: string; responsible?: string; status?: string };
+  values: { from: string; to: string; process?: string; site?: string; zone?: string; type?: string; responsible?: string; status?: string };
   today: string;
-  options: { processes: Option[]; sites: Option[]; types: Option[]; users: Option[] };
+  options: { processes: Option[]; sites: Option[]; types: Option[]; users: Option[]; zones: (Option & { siteId: string })[] };
 }) {
   const monthStart = `${today.slice(0, 7)}-01`;
   const yearStart = `${today.slice(0, 4)}-01-01`;
@@ -47,7 +48,7 @@ export function IndicatorFilters({
     const p = new URLSearchParams();
     p.set("from", from);
     p.set("to", today);
-    for (const k of ["process", "site", "type", "responsible", "status"] as const) if (values[k]) p.set(k, values[k]!);
+    for (const k of ["process", "site", "zone", "type", "responsible", "status"] as const) if (values[k]) p.set(k, values[k]!);
     return `${basePath}?${p}`;
   };
   const select = (name: string, label: string, value: string | undefined, opts: { value: string; label: string }[]) => (
@@ -79,7 +80,8 @@ export function IndicatorFilters({
         })}
       </nav>
       {/* key: al navegar con un atajo o "Limpiar" el formulario se reinicia con los valores de la URL */}
-      <form key={JSON.stringify(values)} method="get" className="grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-8">
+      <form key={JSON.stringify(values)} method="get" className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
+        <PeriodPicker from={values.from} to={values.to} today={today} />
         <label className="text-xs text-subtle">
           <span className="sr-only">Desde</span>
           <Input type="date" name="from" defaultValue={values.from} max={today} aria-label="Desde" className="h-10" />
@@ -90,6 +92,15 @@ export function IndicatorFilters({
         </label>
         {select("process", "Proceso", values.process, options.processes.map((o) => ({ value: o.id, label: o.name })))}
         {select("site", "Sede", values.site, options.sites.map((o) => ({ value: o.id, label: o.name })))}
+        {select(
+          "zone",
+          "Zona",
+          values.zone,
+          options.zones
+            .filter((z) => !values.site || z.siteId === values.site)
+            // Con una sede elegida basta el nombre de la zona («Sede · Zona» se cortaría).
+            .map((o) => ({ value: o.id, label: values.site ? o.name.split(" · ").slice(1).join(" · ") : o.name })),
+        )}
         {select("type", "Tipo", values.type, options.types.map((o) => ({ value: o.id, label: o.name })))}
         {select("responsible", "Responsable", values.responsible, options.users.map((o) => ({ value: o.id, label: o.name })))}
         {select("status", "Estado", values.status, STATUS_OPTIONS)}

@@ -92,6 +92,10 @@ export default async function IndicatorsPage({ searchParams }: PageProps<"/indic
   const [data, options] = await Promise.all([getIndicators(filters, user), getIndicatorFilterOptions(user)]);
   const { program } = data;
   const labels = data.trend.map((t) => monthLabel(t.month));
+  // Detalle de las inspecciones realizadas con los mismos filtros (periodo, sede, zona y proceso).
+  const doneParams = new URLSearchParams({ from: data.period.from, to: data.period.to });
+  for (const k of ["site", "zone", "process"] as const) if (filters[k]) doneParams.set(k, filters[k]!);
+  const doneHref = `/inspections/history?${doneParams}`;
 
   return (
     <>
@@ -114,7 +118,11 @@ export default async function IndicatorsPage({ searchParams }: PageProps<"/indic
             <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
               <div>
                 <dt className="text-subtle">Realizadas</dt>
-                <dd className="text-lg font-semibold">{program.done}</dd>
+                <dd className="text-lg font-semibold">
+                  <Link href={doneHref} className="hover:underline">
+                    {program.done}
+                  </Link>
+                </dd>
               </div>
               <div>
                 <dt className="text-subtle">Pendientes</dt>
@@ -136,6 +144,12 @@ export default async function IndicatorsPage({ searchParams }: PageProps<"/indic
             <p className="mt-3 text-xs text-subtle">
               Realizadas ÷ (realizadas + pendientes + vencidas). {program.activeElements} elementos activos.
             </p>
+            <Link
+              href={doneHref}
+              className="mt-3 inline-flex h-10 items-center rounded-lg border border-border-strong px-3 text-sm font-medium text-primary hover:bg-surface-muted"
+            >
+              Ver las inspecciones realizadas
+            </Link>
           </CardBody>
         </Card>
         <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-3">

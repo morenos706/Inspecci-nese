@@ -10,15 +10,15 @@ describe("dotación", () => {
   });
   it("encuentra el elemento por categoría y talla sin distinguir tildes ni mayúsculas", () => {
     const items = [
-      { id: "a", category: "Camiseta", size: "M" },
-      { id: "b", category: "Camiseta", size: "L" },
+      { id: "a", category: "Camisa", size: "M" },
+      { id: "b", category: "Camisa", size: "L" },
       { id: "c", category: "Linterna", size: null },
-      { id: "d", category: "Botas", size: "40", active: false },
+      { id: "d", category: "Zapatos", size: "40", active: false },
     ];
-    expect(matchItem(items, "Camiseta", " m ")?.id).toBe("a");
+    expect(matchItem(items, "Camisa", " m ")?.id).toBe("a");
     expect(matchItem(items, "Linterna", null)?.id).toBe("c");
-    expect(matchItem(items, "Camiseta", "XL")).toBeNull();
-    expect(matchItem(items, "Botas", "40")).toBeNull();
+    expect(matchItem(items, "Camisa", "XL")).toBeNull();
+    expect(matchItem(items, "Zapatos", "40")).toBeNull();
   });
   it("estado de dotación de la persona", () => {
     expect(deliverySummary([])).toBeNull();
@@ -27,7 +27,7 @@ describe("dotación", () => {
     expect(deliverySummary([{ status: "PENDING" }])).toBe("PENDING");
   });
   it("campo de talla y orden de tallas", () => {
-    expect(sizeFieldFor("Botas")).toBe("bootSize");
+    expect(sizeFieldFor("Zapatos")).toBe("bootSize");
     expect(sizeFieldFor("Radio")).toBeNull();
     expect(["L", "S", "XL", "M"].sort(compareSizes)).toEqual(["S", "M", "L", "XL"]);
     expect(["40", "38", "42"].sort(compareSizes)).toEqual(["38", "40", "42"]);

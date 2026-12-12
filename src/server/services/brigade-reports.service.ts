@@ -171,13 +171,9 @@ export async function buildPersonCv(personId: string, user: CurrentUser): Promis
     [
       "Tallas",
       [
-        ["Camiseta", p.shirtSize],
+        ["Camisa", p.shirtSize],
         ["Pantalón", p.pantsSize],
-        ["Botas", p.bootSize],
-        ["Chaqueta", p.jacketSize],
-        ["Chaleco", p.vestSize],
-        ["Casco", p.helmetSize],
-        ["Guantes", p.gloveSize],
+        ["Zapatos", p.bootSize],
       ]
         .filter(([, v]) => v)
         .map(([k, v]) => `${k} ${v}`)

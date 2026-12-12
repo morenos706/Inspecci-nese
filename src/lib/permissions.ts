@@ -160,6 +160,19 @@ export const SYSTEM_ROLES = {
       "equipment.read",
     ],
   },
+  LEADER: {
+    name: "Líder",
+    description: "Consulta el dashboard de inspecciones (realizadas, pendientes y vencidas) por sede, zona, proceso, mes y año, con sus reportes",
+    permissions: [
+      "dashboard.view",
+      "reports.view",
+      "reports.export",
+      "elements.read.all",
+      "inspections.read.all",
+      "findings.read.all",
+      "actions.read.all",
+    ],
+  },
   BRIGADE_COORDINATOR: {
     name: "Coordinador de brigada",
     description: "Gestiona integrantes, hojas de vida, formación, simulacros y dotación de la brigada",

@@ -232,6 +232,10 @@ export async function updatePerson(input: PersonInput & { id: string }, ctx: Ser
         key === "birthDate" ? (kept.birthDate ? expiryISO(kept.birthDate) : undefined) : (kept[key] ?? undefined);
     }
   }
+  // Tallas que ya no se piden en el formulario (la dotación es camisa, pantalón y zapatos): se conservan.
+  for (const key of ["jacketSize", "vestSize", "helmetSize", "gloveSize"] as const) {
+    if (input[key] === undefined) input[key] = current[key] ?? undefined;
+  }
   await validateReferences(input, input.id);
   const values = personData(input);
   const before = comparablePerson({

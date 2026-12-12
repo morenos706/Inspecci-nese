@@ -133,3 +133,16 @@ probado y sus datos migrados.
   hoja de vida PDF/Excel; los datos sensibles solo con
   `people.read.sensitive`. Lote de permisos `2026-12-brigade-read` para los
   roles de consulta creados antes de las partes 2a/2b.
+
+### Ajustes solicitados (diciembre 2026)
+
+- Rol **Líder** (`LEADER`, solo consulta): dashboard gerencial, reportes y
+  lectura de inventario, inspecciones, hallazgos y planes de todas las
+  sedes. El dashboard y los reportes filtran ahora también por **zona** y
+  tienen selector de **año y mes**; el botón «Ver las inspecciones
+  realizadas» abre el historial con el mismo periodo, sede, zona y proceso
+  (el historial también filtra por zona).
+- **Dotación** limitada a camisa, pantalón y zapatos (migración
+  `20261216090000_equipment_categories`: Camiseta → Camisa, Botas →
+  Zapatos). La hoja de vida pide solo esas tres tallas; las demás tallas
+  guardadas se conservan pero ya no se muestran.

@@ -134,13 +134,9 @@ export default async function PersonPage({ params }: PageProps<"/brigade/people/
               </dl>
               <h3 className="mt-6 border-t border-border pt-4 text-sm font-semibold">Tallas de dotación</h3>
               <dl className="mt-3 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-                <Field label="Camiseta" value={p.shirtSize} />
+                <Field label="Camisa" value={p.shirtSize} />
                 <Field label="Pantalón" value={p.pantsSize} />
-                <Field label="Botas" value={p.bootSize} />
-                <Field label="Chaqueta" value={p.jacketSize} />
-                <Field label="Chaleco" value={p.vestSize} />
-                <Field label="Casco" value={p.helmetSize} />
-                <Field label="Guantes" value={p.gloveSize} />
+                <Field label="Zapatos" value={p.bootSize} />
               </dl>
               {p.notes && <p className="mt-4 whitespace-pre-line border-t border-border pt-4 text-sm text-muted">{p.notes}</p>}
             </CardBody>

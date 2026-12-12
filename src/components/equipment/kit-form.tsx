@@ -9,7 +9,7 @@ import { BRIGADE_ROLE_INFO, BRIGADE_ROLES } from "@/lib/brigade";
 import { EQUIPMENT_CATEGORIES } from "@/lib/equipment";
 import { generateKitAction } from "@/server/actions/equipment.actions";
 
-const DEFAULT_KIT = ["Camiseta", "Pantalón", "Botas", "Chaleco", "Casco"];
+const DEFAULT_KIT = ["Camisa", "Pantalón", "Zapatos"];
 
 /** Genera entregas pendientes del kit para un grupo, con la talla de cada hoja de vida. */
 export function KitForm({ sites }: { sites: { id: string; name: string }[] }) {

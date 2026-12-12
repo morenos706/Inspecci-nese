@@ -26,6 +26,14 @@ describe("catálogo de permisos", () => {
   });
 });
 
+describe("rol Líder", () => {
+  it("consulta el dashboard e inspecciones de todas las sedes sin poder modificar", () => {
+    const perms = SYSTEM_ROLES.LEADER.permissions as readonly string[];
+    expect(perms).toEqual(expect.arrayContaining(["dashboard.view", "inspections.read.all", "reports.export"]));
+    expect(perms.some((p) => /\.(manage|perform|create|update|verify|close)$/.test(p))).toBe(false);
+  });
+});
+
 describe("readScope", () => {
   it("devuelve el alcance más amplio", () => {
     expect(readScope(new Set(["findings.read.assigned", "findings.read.process"]), "findings")).toBe("process");

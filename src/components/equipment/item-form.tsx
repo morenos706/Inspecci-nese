@@ -43,7 +43,7 @@ export function ItemForm({ item }: { item?: ItemFormValues }) {
             </Select>
           </FormField>
           <FormField label="Descripción" errors={errors("name")} required>
-            <Input name="name" defaultValue={item?.name} maxLength={150} placeholder="Ej.: Camiseta polo brigada" />
+            <Input name="name" defaultValue={item?.name} maxLength={150} placeholder="Ej.: Camisa brigada manga larga" />
           </FormField>
           <FormField label="Talla / referencia" errors={errors("size")} hint="Un elemento por talla: así las entregas descuentan del correcto.">
             <Input name="size" defaultValue={item?.size ?? ""} maxLength={40} />

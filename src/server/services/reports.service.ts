@@ -43,16 +43,18 @@ export async function reportMeta(user: CurrentUser) {
 /** Texto legible de los filtros aplicados (para el subtítulo del reporte). */
 async function describeFilters(f: IndicatorFilters, withPeriod = true) {
   const { from, to } = resolvePeriod(f);
-  const [process, site, type, responsible] = await Promise.all([
+  const [process, site, type, responsible, zone] = await Promise.all([
     f.process ? db.process.findUnique({ where: { id: f.process }, select: { name: true } }) : null,
     f.site ? db.site.findUnique({ where: { id: f.site }, select: { name: true } }) : null,
     f.type ? db.elementType.findUnique({ where: { id: f.type }, select: { name: true } }) : null,
     f.responsible ? db.user.findUnique({ where: { id: f.responsible }, select: { name: true } }) : null,
+    f.zone ? db.zone.findUnique({ where: { id: f.zone }, select: { name: true } }) : null,
   ]);
   const parts = [
     withPeriod ? `Periodo ${formatDate(`${from}T12:00:00Z`)} – ${formatDate(`${to}T12:00:00Z`)}` : null,
     process && `Proceso: ${process.name}`,
     site && `Sede: ${site.name}`,
+    zone && `Zona: ${zone.name}`,
     type && `Tipo: ${type.name}`,
     responsible && `Responsable: ${responsible.name}`,
   ].filter(Boolean);
@@ -83,6 +85,7 @@ async function inspectionsReport(f: IndicatorFilters, user: CurrentUser): Promis
       { status: "COMPLETED", completedAt: period(f) },
       f.process ? { processId: f.process } : {},
       f.site ? { siteId: f.site } : {},
+      f.zone ? { element: { zoneId: f.zone } } : {},
       f.type ? { element: { elementTypeId: f.type } } : {},
       f.responsible ? { element: { responsibleId: f.responsible } } : {},
     ],
@@ -157,6 +160,7 @@ async function findingsReport(f: IndicatorFilters, user: CurrentUser): Promise<T
       { createdAt: period(f) },
       f.process ? { processId: f.process } : {},
       f.site ? { siteId: f.site } : {},
+      f.zone ? { element: { zoneId: f.zone } } : {},
       f.type ? { element: { elementTypeId: f.type } } : {},
       f.responsible ? { responsibleId: f.responsible } : {},
       f.status === "open" ? { status: { not: "CLOSED" } } : f.status === "closed" ? { status: "CLOSED" } : f.status ? { status: f.status } : {},
@@ -237,6 +241,7 @@ async function actionPlansReport(f: IndicatorFilters, user: CurrentUser): Promis
       { createdAt: period(f) },
       f.process ? { finding: { processId: f.process } } : {},
       f.site ? { finding: { siteId: f.site } } : {},
+      f.zone ? { finding: { element: { zoneId: f.zone } } } : {},
       f.type ? { finding: { element: { elementTypeId: f.type } } } : {},
       f.responsible ? { responsibleId: f.responsible } : {},
       f.status === "open" ? { status: { not: "CLOSED" } } : f.status === "closed" ? { status: "CLOSED" } : f.status ? { status: f.status } : {},
@@ -320,6 +325,7 @@ async function inventoryReport(f: IndicatorFilters, user: CurrentUser): Promise<
         requireScope(() => elementScopeWhere(user)),
         f.process ? { processId: f.process } : {},
         f.site ? { siteId: f.site } : {},
+        f.zone ? { zoneId: f.zone } : {},
         f.type ? { elementTypeId: f.type } : {},
         f.responsible ? { responsibleId: f.responsible } : {},
       ],

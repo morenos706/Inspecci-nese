@@ -21,6 +21,9 @@ export default async function InspectionHistoryPage({ searchParams }: PageProps<
   const query = inspectionListQuerySchema.parse(await searchParams);
   const [result, sites, processes] = await Promise.all([listInspections(query, user), listSiteOptions(), listProcessOptions()]);
   const scope = getReadScope(user, "inspections");
+  const zones = sites
+    .filter((s) => !query.site || s.id === query.site)
+    .flatMap((s) => s.zones.map((z) => ({ value: z.id, label: query.site ? z.name : `${s.name} · ${z.name}` })));
   const scopeText = { all: "Todas las inspecciones", process: "Inspecciones de tus procesos", own: "Inspecciones que realizaste", assigned: "" }[scope!];
 
   return (
@@ -31,8 +34,10 @@ export default async function InspectionHistoryPage({ searchParams }: PageProps<
           q={query.q}
           placeholder="Buscar por código de elemento o brigadista"
           resetHref="/inspections/history"
+          hidden={{ from: query.from, to: query.to }}
           selects={[
             { name: "site", label: "Sede", value: query.site, options: sites.map((s) => ({ value: s.id, label: s.name })) },
+            { name: "zone", label: "Zona", value: query.zone, options: zones },
             {
               name: "process",
               label: "Proceso",
@@ -69,6 +74,7 @@ export default async function InspectionHistoryPage({ searchParams }: PageProps<
           {query.q && <input type="hidden" name="q" value={query.q} />}
           {query.site && <input type="hidden" name="site" value={query.site} />}
           {query.process && <input type="hidden" name="process" value={query.process} />}
+          {query.zone && <input type="hidden" name="zone" value={query.zone} />}
           {query.result && <input type="hidden" name="result" value={query.result} />}
           {query.status && <input type="hidden" name="status" value={query.status} />}
           {query.review && <input type="hidden" name="review" value={query.review} />}
@@ -136,6 +142,7 @@ export default async function InspectionHistoryPage({ searchParams }: PageProps<
             q: query.q,
             site: query.site,
             process: query.process,
+            zone: query.zone,
             result: query.result,
             status: query.status,
             review: query.review,

@@ -250,27 +250,15 @@ export function PersonForm({
 
       <Card>
         <CardHeader title="Tallas de dotación" />
-        <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <FormField label="Camiseta" errors={errors("shirtSize")}>
+        <CardBody className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <FormField label="Camisa" errors={errors("shirtSize")}>
             <OptionSelect name="shirtSize" options={OPTIONS.shirtSize} value={person?.shirtSize} />
           </FormField>
           <FormField label="Pantalón" errors={errors("pantsSize")}>
             <OptionSelect name="pantsSize" options={OPTIONS.pantsSize} value={person?.pantsSize} />
           </FormField>
-          <FormField label="Botas" errors={errors("bootSize")}>
+          <FormField label="Zapatos" errors={errors("bootSize")}>
             <OptionSelect name="bootSize" options={OPTIONS.bootSize} value={person?.bootSize} />
-          </FormField>
-          <FormField label="Chaqueta" errors={errors("jacketSize")}>
-            <OptionSelect name="jacketSize" options={OPTIONS.shirtSize} value={person?.jacketSize} />
-          </FormField>
-          <FormField label="Chaleco" errors={errors("vestSize")}>
-            <OptionSelect name="vestSize" options={OPTIONS.shirtSize} value={person?.vestSize} />
-          </FormField>
-          <FormField label="Casco" errors={errors("helmetSize")}>
-            <OptionSelect name="helmetSize" options={OPTIONS.helmetSize} value={person?.helmetSize} />
-          </FormField>
-          <FormField label="Guantes" errors={errors("gloveSize")}>
-            <OptionSelect name="gloveSize" options={OPTIONS.gloveSize} value={person?.gloveSize} />
           </FormField>
         </CardBody>
       </Card>

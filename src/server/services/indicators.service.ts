@@ -18,6 +18,7 @@ export const indicatorFiltersSchema = z.object({
   to: z.string().regex(ISO).optional().catch(undefined),
   process: z.string().max(64).optional().catch(undefined),
   site: z.string().max(64).optional().catch(undefined),
+  zone: z.string().max(64).optional().catch(undefined),
   type: z.string().max(64).optional().catch(undefined),
   responsible: z.string().max(64).optional().catch(undefined),
   status: z.enum(["open", "closed", "PENDING", "IN_PROGRESS", "SOLVED", "VERIFIED", "CLOSED"]).optional().catch(undefined),
@@ -63,6 +64,7 @@ export async function getIndicators(filters: IndicatorFilters, user: CurrentUser
     deletedAt: null,
     ...processIn("processId"),
     ...(filters.site ? { siteId: filters.site } : {}),
+    ...(filters.zone ? { zoneId: filters.zone } : {}),
     ...(filters.type ? { elementTypeId: filters.type } : {}),
     ...(filters.responsible ? { responsibleId: filters.responsible } : {}),
   };
@@ -71,11 +73,12 @@ export async function getIndicators(filters: IndicatorFilters, user: CurrentUser
     completedAt: { gte: start, lte: end },
     ...processIn("processId"),
     ...(filters.site ? { siteId: filters.site } : {}),
-    ...(filters.type || filters.responsible
+    ...(filters.type || filters.responsible || filters.zone
       ? {
           element: {
             ...(filters.type ? { elementTypeId: filters.type } : {}),
             ...(filters.responsible ? { responsibleId: filters.responsible } : {}),
+            ...(filters.zone ? { zoneId: filters.zone } : {}),
           },
         }
       : {}),
@@ -91,7 +94,9 @@ export async function getIndicators(filters: IndicatorFilters, user: CurrentUser
   const findingBase: Prisma.FindingWhereInput = {
     ...processIn("processId"),
     ...(filters.site ? { siteId: filters.site } : {}),
-    ...(filters.type ? { element: { elementTypeId: filters.type } } : {}),
+    ...(filters.type || filters.zone
+      ? { element: { ...(filters.type ? { elementTypeId: filters.type } : {}), ...(filters.zone ? { zoneId: filters.zone } : {}) } }
+      : {}),
     ...(filters.responsible ? { responsibleId: filters.responsible } : {}),
   };
   const findingWhere: Prisma.FindingWhereInput = { ...findingBase, ...findingStatus, createdAt: { gte: start, lte: end } };
@@ -104,7 +109,9 @@ export async function getIndicators(filters: IndicatorFilters, user: CurrentUser
     finding: {
       ...processIn("processId"),
       ...(filters.site ? { siteId: filters.site } : {}),
-      ...(filters.type ? { element: { elementTypeId: filters.type } } : {}),
+      ...(filters.type || filters.zone
+        ? { element: { ...(filters.type ? { elementTypeId: filters.type } : {}), ...(filters.zone ? { zoneId: filters.zone } : {}) } }
+        : {}),
     },
   };
 
@@ -261,7 +268,7 @@ export type Indicators = Awaited<ReturnType<typeof getIndicators>>;
 /** Opciones de los filtros (respetando el alcance). */
 export async function getIndicatorFilterOptions(user: CurrentUser) {
   const allowed = processRestriction(user);
-  const [processes, sites, types, users] = await Promise.all([
+  const [processes, sites, types, users, zones] = await Promise.all([
     db.process.findMany({
       where: { deletedAt: null, ...(allowed ? { id: { in: allowed } } : {}) },
       select: { id: true, name: true },
@@ -270,6 +277,11 @@ export async function getIndicatorFilterOptions(user: CurrentUser) {
     db.site.findMany({ where: { deletedAt: null }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.elementType.findMany({ where: { deletedAt: null }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.user.findMany({ where: { deletedAt: null, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.zone.findMany({
+      where: { deletedAt: null, site: { deletedAt: null } },
+      select: { id: true, name: true, siteId: true, site: { select: { name: true } } },
+      orderBy: [{ site: { name: "asc" } }, { name: "asc" }],
+    }),
   ]);
-  return { processes, sites, types, users };
+  return { processes, sites, types, users, zones: zones.map((z) => ({ id: z.id, name: `${z.site.name} · ${z.name}`, siteId: z.siteId })) };
 }

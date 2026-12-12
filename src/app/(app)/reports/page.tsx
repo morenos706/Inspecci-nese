@@ -21,11 +21,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   const user = await requirePagePermission("reports.view", "reports.export");
   const filters = indicatorFiltersSchema.parse(await searchParams);
   const canExport = hasPermission(user, "reports.export");
-  const options = await getIndicatorFilterOptions(user).catch(() => ({ processes: [], sites: [], types: [], users: [] }));
+  const options = await getIndicatorFilterOptions(user).catch(() => ({ processes: [], sites: [], types: [], users: [], zones: [] }));
   const { from, to, today } = resolvePeriod(filters);
   const qs = (format: "pdf" | "xlsx") => {
     const p = new URLSearchParams({ format, from, to });
-    for (const k of ["process", "site", "type", "responsible", "status"] as const) if (filters[k]) p.set(k, filters[k]!);
+    for (const k of ["process", "site", "zone", "type", "responsible", "status"] as const) if (filters[k]) p.set(k, filters[k]!);
     return p.toString();
   };
 
