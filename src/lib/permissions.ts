@@ -78,6 +78,12 @@ export const PERMISSIONS = {
   "committee.manage": { module: "Brigada", description: "Registrar reuniones y actas del comité y gestionar compromisos" },
   "equipment.read": { module: "Brigada", description: "Consultar inventario y entregas de dotación" },
   "equipment.manage": { module: "Brigada", description: "Gestionar inventario de dotación, movimientos y entregas" },
+  "incidents.read": { module: "Novedades", description: "Consultar todas las novedades de la brigada y sus indicadores" },
+  "incidents.create": { module: "Novedades", description: "Registrar novedades y editar las propias o asignadas" },
+  "incidents.manage": {
+    module: "Novedades",
+    description: "Editar cualquier novedad, anular, aprobar con firma y administrar los tipos de novedad",
+  },
 
   // Indicadores
   "dashboard.view": { module: "Indicadores", description: "Consultar dashboard" },
@@ -109,6 +115,8 @@ export const SYSTEM_ROLES = {
       "findings.read.assigned",
       "findings.create",
       "evidences.upload",
+      "incidents.read",
+      "incidents.create",
     ],
   },
   PROCESS_OWNER: {
@@ -134,6 +142,7 @@ export const SYSTEM_ROLES = {
       "drills.read",
       "committee.read",
       "equipment.read",
+      "incidents.read",
     ],
   },
   ACTION_OWNER: {
@@ -158,6 +167,7 @@ export const SYSTEM_ROLES = {
       "drills.read",
       "committee.read",
       "equipment.read",
+      "incidents.read",
     ],
   },
   LEADER: {
@@ -190,6 +200,9 @@ export const SYSTEM_ROLES = {
       "committee.manage",
       "equipment.read",
       "equipment.manage",
+      "incidents.read",
+      "incidents.create",
+      "incidents.manage",
       "elements.read.all",
       "inspections.read.all",
       "dashboard.view",
@@ -200,7 +213,17 @@ export const SYSTEM_ROLES = {
   EVAC_COORDINATOR: {
     name: "Coordinador de evacuación",
     description: "Consulta la brigada y gestiona su zona de evacuación",
-    permissions: ["people.read", "brigade.read", "training.read", "drills.read", "drills.manage", "committee.read", "equipment.read"],
+    permissions: [
+      "people.read",
+      "brigade.read",
+      "training.read",
+      "drills.read",
+      "drills.manage",
+      "committee.read",
+      "equipment.read",
+      "incidents.read",
+      "incidents.create",
+    ],
   },
 } as const satisfies Record<
   string,
@@ -260,6 +283,16 @@ export const ROLE_PERMISSION_GRANTS: { id: string; grants: Partial<Record<System
         "training.manage",
       ],
       EVAC_COORDINATOR: ["people.read", "brigade.read", "training.read"],
+    },
+  },
+  {
+    id: "2026-12-incidents",
+    grants: {
+      INSPECTOR: ["incidents.read", "incidents.create"],
+      PROCESS_OWNER: ["incidents.read"],
+      VIEWER: ["incidents.read"],
+      BRIGADE_COORDINATOR: ["incidents.read", "incidents.create", "incidents.manage"],
+      EVAC_COORDINATOR: ["incidents.read", "incidents.create"],
     },
   },
 ];

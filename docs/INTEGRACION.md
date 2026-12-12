@@ -133,6 +133,26 @@ probado y sus datos migrados.
   hoja de vida PDF/Excel; los datos sensibles solo con
   `people.read.sensitive`. Lote de permisos `2026-12-brigade-read` para los
   roles de consulta creados antes de las partes 2a/2b.
+- 3a ✅ Novedades (reemplazo de la Bitácora; la Bitácora sigue en uso
+  hasta la migración): registro con fecha y hora local, tipo, proceso, sede,
+  prioridad, responsable, estado, acciones y observaciones (mismas reglas:
+  descripción ≥ 10, «Solucionada» exige acciones, sin fechas futuras).
+  Numeración `NOV-000123`. Firma manuscrita en pantalla (PNG en el
+  almacenamiento) con ubicación del dispositivo (obligatoria si
+  `SIGNATURE_REQUIRE_LOCATION=true`), IP y navegador; cada firma lleva un
+  sello HMAC-SHA256 (`SIGNATURE_SECRET`, o derivado de `AUTH_SECRET`) sobre
+  la huella del contenido, el trazo y los datos del firmante, y un código de
+  verificación. Estados de la firma: Vigente, Requiere nueva firma (la
+  novedad cambió), Alterada (el sello o el trazo no coinciden) y Migrada.
+  Flujo: reporte (quien registra) → cierre (responsable, con la novedad
+  solucionada) → aprobación (`incidents.manage`, con el cierre vigente);
+  nadie firma por otro. Historial de cambios desde la auditoría, anular con
+  motivo / restaurar, constancia PDF con las firmas, listado en Excel,
+  indicadores (por mes, estado, prioridad, tipo y proceso) y catálogo de
+  tipos. Avisos al responsable (asignada / crítica), al solucionar, al
+  firmar el cierre y al aprobar. Permisos `incidents.read` /
+  `incidents.create` / `incidents.manage` (lote `2026-12-incidents`);
+  quien solo registra ve las novedades que registró o tiene a cargo.
 
 ### Ajustes solicitados (diciembre 2026)
 

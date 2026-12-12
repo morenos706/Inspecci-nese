@@ -162,6 +162,24 @@ enum TrainingRecordStatus {
   ABSENT
 }
 
+enum IncidentStatus {
+  PENDING
+  IN_PROGRESS
+  SOLVED
+}
+
+enum IncidentSignatureType {
+  REPORT
+  CLOSURE
+  APPROVAL
+}
+
+enum LocationStatus {
+  OBTAINED
+  DENIED
+  UNAVAILABLE
+}
+
 enum EvidenceKind {
   PHOTO
   DOCUMENT
@@ -235,6 +253,10 @@ model User {
   commitmentsCreated     Commitment[]
   equipmentMovements     EquipmentMovement[]
   equipmentDeliveries    EquipmentDelivery[]
+  incidentsResponsible   Incident[]          @relation("IncidentResponsible")
+  incidentsCreated       Incident[]          @relation("IncidentCreatedBy")
+  incidentsUpdated       Incident[]          @relation("IncidentUpdatedBy")
+  incidentSignatures     IncidentSignature[]
 
   @@index([active, deletedAt])
   @@map("users")
@@ -359,6 +381,7 @@ model Process {
   inspections Inspection[]
   findings    Finding[]
   people      Person[]
+  incidents   Incident[]
 
   @@index([active, deletedAt])
   @@map("processes")
@@ -380,6 +403,7 @@ model Site {
   inspections      Inspection[]
   findings         Finding[]
   people           Person[]
+  incidents        Incident[]
   trainingSessions TrainingSession[]
   drills           Drill[]
 
@@ -1253,4 +1277,89 @@ model EquipmentDelivery {
   @@index([personId, status])
   @@index([status, category])
   @@map("equipment_deliveries")
+}
+
+// -----------------------------------------------------------------------------
+// Novedades de la brigada (antes «Bitácora»): registro, seguimiento y firmas
+// -----------------------------------------------------------------------------
+
+model IncidentCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  incidents Incident[]
+
+  @@map("incident_categories")
+}
+
+// Las novedades no se eliminan: se anulan (con motivo) y se pueden restaurar.
+model Incident {
+  id            String         @id @default(cuid())
+  number        Int            @unique @default(autoincrement()) // NOV-000123
+  occurredAt    DateTime
+  siteId        String?
+  processId     String // unidad / área
+  categoryId    String
+  description   String
+  priority      Priority       @default(MEDIUM)
+  responsibleId String
+  status        IncidentStatus @default(PENDING)
+  actionsTaken  String?
+  observations  String?
+  voided        Boolean        @default(false)
+  voidReason    String?
+  legacyId      Int?           @unique // id en la Bitácora (migración)
+  createdById   String
+  updatedById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  site        Site?               @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  process     Process             @relation(fields: [processId], references: [id], onDelete: Restrict)
+  category    IncidentCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  responsible User                @relation("IncidentResponsible", fields: [responsibleId], references: [id], onDelete: Restrict)
+  createdBy   User                @relation("IncidentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?               @relation("IncidentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  signatures  IncidentSignature[]
+
+  @@index([occurredAt])
+  @@index([voided, status])
+  @@index([categoryId])
+  @@index([processId])
+  @@index([responsibleId])
+  @@index([createdById])
+  @@map("incidents")
+}
+
+// Firma a mano en pantalla con su evidencia: huella del contenido firmado y
+// sello HMAC del servidor (detecta cualquier alteración posterior).
+model IncidentSignature {
+  id             String                @id @default(cuid())
+  incidentId     String
+  userId         String
+  type           IncidentSignatureType
+  signerName     String
+  strokeKey      String? // imagen PNG del trazo en el almacenamiento
+  strokeSha      String?
+  contentHash    String
+  signedAt       DateTime              @default(now())
+  ip             String?
+  userAgent      String?
+  latitude       Decimal?              @db.Decimal(9, 6)
+  longitude      Decimal?              @db.Decimal(9, 6)
+  accuracyM      Int?
+  locationStatus LocationStatus
+  seal           String
+  legacy         Boolean               @default(false) // migrada de la Bitácora (sello con su llave)
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([incidentId, type, signedAt])
+  @@index([userId])
+  @@map("incident_signatures")
 }

@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Siren,
   NotebookPen,
+  NotebookTabs,
   Shirt,
   Gauge,
   ListTodo,
@@ -106,6 +107,12 @@ export const NAVIGATION: NavSection[] = [
         anyOf: ["elements.read.all", "elements.read.process"],
         mobile: true,
       },
+    ],
+  },
+  {
+    title: "Novedades",
+    items: [
+      { href: "/incidents", label: "Novedades", icon: NotebookTabs, anyOf: ["incidents.read", "incidents.create", "incidents.manage"] },
     ],
   },
   {

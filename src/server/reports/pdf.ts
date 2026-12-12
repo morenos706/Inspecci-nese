@@ -277,6 +277,35 @@ export class PdfBuilder {
     this.y = lineY - 20;
   }
 
+  /**
+   * Firmas manuscritas: una columna por firma con la imagen del trazo sobre
+   * la línea y los datos de verificación debajo.
+   */
+  signedBlocks(blocks: { label: string; image: PDFImage | null; lines: string[] }[]) {
+    const gap = 18;
+    const colW = (this.width - gap * (blocks.length - 1)) / blocks.length;
+    const boxH = 56;
+    const textH = Math.max(...blocks.map((b) => b.lines.length)) * 9 + 14;
+    this.ensure(boxH + textH + 8);
+    const lineY = this.y - boxH;
+    blocks.forEach((b, i) => {
+      const x = MARGIN + i * (colW + gap);
+      if (b.image) {
+        const scale = Math.min(colW / b.image.width, (boxH - 4) / b.image.height);
+        const w = b.image.width * scale;
+        const h = b.image.height * scale;
+        this.page.drawImage(b.image, { x: x + (colW - w) / 2, y: lineY + 2, width: w, height: h });
+      }
+      this.page.drawLine({ start: { x, y: lineY }, end: { x: x + colW, y: lineY }, thickness: 0.6, color: MUTED });
+      this.page.drawText(this.safe(b.label), { x, y: lineY - 10, size: 8, font: this.bold, color: INK });
+      b.lines.forEach((line, j) => {
+        const text = this.wrap(line, this.font, 7, colW)[0] ?? "";
+        this.page.drawText(text, { x, y: lineY - 20 - j * 9, size: 7, font: this.font, color: MUTED });
+      });
+    });
+    this.y = lineY - textH;
+  }
+
   async save(): Promise<Uint8Array> {
     const pages = this.doc.getPages();
     pages.forEach((p, i) => {

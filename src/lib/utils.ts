@@ -87,3 +87,14 @@ export function zonedDayBoundary(isoDate: string, edge: "start" | "end", timeZon
   const naive = new Date(`${isoDate}T${edge === "start" ? "00:00:00.000" : "23:59:59.999"}Z`);
   return new Date(naive.getTime() - timezoneOffsetMinutes(naive, timeZone) * 60_000);
 }
+
+/** Fecha y hora local "YYYY-MM-DDTHH:mm" (campo datetime-local) en la zona de la app → instante UTC. */
+export function zonedDateTime(local: string, timeZone: string = APP_TIMEZONE): Date {
+  const naive = new Date(`${local}:00.000Z`);
+  return new Date(naive.getTime() - timezoneOffsetMinutes(naive, timeZone) * 60_000);
+}
+
+/** Instante → "YYYY-MM-DDTHH:mm" en la zona de la app (valor para un campo datetime-local). */
+export function localDateTimeInput(date: Date, timeZone: string = APP_TIMEZONE): string {
+  return new Date(date.getTime() + timezoneOffsetMinutes(date, timeZone) * 60_000).toISOString().slice(0, 16);
+}

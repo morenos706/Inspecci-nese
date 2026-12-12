@@ -37,6 +37,7 @@ export function notificationTone(type: string, title = ""): NotificationTone {
     case "inspections.overdue":
     case "commitment.overdue":
     case "training.certificate_expired":
+    case "incident.critical":
       return "danger";
     case "action_plan.due_soon":
     case "element.expiry_soon":
@@ -47,6 +48,7 @@ export function notificationTone(type: string, title = ""): NotificationTone {
     case "equipment.digest":
     case "training.pending_digest":
     case "brigade.status_change":
+    case "incident.closure_signed":
       return "warning";
     case "action_plan.verified":
     case "action_plan.closed":
@@ -54,12 +56,15 @@ export function notificationTone(type: string, title = ""): NotificationTone {
     case "brigade.welcome":
     case "brigade.birthday":
     case "brigade.birthday_greeting":
+    case "incident.approved":
       return "success";
     case "action_plan.assigned":
     case "action_plan.solved":
     case "inspections.digest":
     case "training.session_soon":
     case "drill.soon":
+    case "incident.assigned":
+    case "incident.solved":
       return "primary";
     default:
       return "neutral";

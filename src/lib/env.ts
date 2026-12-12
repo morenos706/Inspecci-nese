@@ -40,6 +40,14 @@ const envSchema = z.object({
   APP_TIMEZONE: z.string().default("America/Bogota"),
   // Secreto para /api/cron/run (cron externo). Vacío = endpoint deshabilitado.
   CRON_SECRET: z.string().min(24, "CRON_SECRET debe tener al menos 24 caracteres").optional().or(z.literal("")),
+  // Llave de los sellos de las firmas de novedades. Vacía = se deriva de AUTH_SECRET.
+  // Si cambia, las firmas existentes aparecen como alteradas: guárdala con las copias de seguridad.
+  SIGNATURE_SECRET: z.string().min(32, "SIGNATURE_SECRET debe tener al menos 32 caracteres").optional().or(z.literal("")),
+  // Exigir la ubicación del navegador para firmar (como en la Bitácora).
+  SIGNATURE_REQUIRE_LOCATION: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
 });
 
 export type Env = z.infer<typeof envSchema>;
