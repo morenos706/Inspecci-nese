@@ -561,8 +561,18 @@ puede pasar a URL firmada directa conservando la validación al confirmar.
 
 ## Estrategia offline (PWA)
 
-MVP: manifest, íconos, instalación y autoguardado por respuesta. Para
-sincronización offline completa se necesitaría:
+Implementado (integración 3c) para el Plan Navidad y las novedades:
+`public/sw.js` (pantallas de campo con primero la red y copia guardada;
+`/_next/static` primero la copia; respaldo `/offline`), `src/lib/offline.ts`
+(lista de pantallas y reglas de respuesta), `src/lib/offline-queue.ts` (cola
+IndexedDB por `clientId`), `src/components/offline/offline-provider.tsx`
+(registro del service worker, envío automático y franja de estado) y
+`POST /api/offline/sync` (idempotente). Al agregar una pantalla de campo,
+sumarla en `OFFLINE_PAGES` y en `OFFLINE_PATHS` de `sw.js` (lo verifica una
+prueba unitaria) y subir `VERSION` en `sw.js` si cambia su lógica.
+
+Inspecciones: manifest, íconos, instalación y autoguardado por respuesta. Para
+sincronización offline completa de inspecciones se necesitaría:
 
 1. **Service Worker** (Serwist) con precache del *shell* y de la ruta de
    inspección; caché *stale-while-revalidate* de catálogos.

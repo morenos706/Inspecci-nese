@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { z } from "zod";
 import type { IncidentStatus, Priority } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -9,6 +11,11 @@ import { FormActions } from "@/components/forms/form-actions";
 import { useActionForm } from "@/hooks/use-action-form";
 import { INCIDENT_STATUS_LABELS, INCIDENT_STATUSES } from "@/lib/incidents";
 import { PRIORITIES, PRIORITY_LABELS } from "@/lib/labels";
+import type { ActionState } from "@/lib/action-state";
+import { enqueueOffline } from "@/lib/offline-queue";
+import { localDateTimeInput } from "@/lib/utils";
+import { incidentSchema } from "@/lib/validation/incidents";
+import { newClientId } from "@/components/christmas/use-device-location";
 import { saveIncidentAction } from "@/server/actions/incidents.actions";
 
 interface Option {
@@ -43,7 +50,54 @@ export function IncidentForm({
   defaultResponsibleId: string;
   back: string;
 }) {
-  const { onSubmit, pending, errors } = useActionForm(saveIncidentAction);
+  const formRef = useRef<HTMLFormElement>(null);
+  // UUID del registro: un reenvío (o la cola sin conexión) nunca duplica la novedad.
+  const clientId = useRef(newClientId());
+
+  // Novedad nueva sin señal (o si el envío falla en el camino): se valida aquí y se guarda en el teléfono.
+  async function saveOnPhone(formData: FormData): Promise<ActionState> {
+    if (incident) return { ok: false, message: "Sin conexión. Los cambios se pueden guardar cuando vuelva la señal.", at: Date.now() };
+    const payload = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string" && v !== "")) as Record<string, string>;
+    const parsed = incidentSchema.safeParse(payload);
+    if (!parsed.success) {
+      return { ok: false, message: "Revisa los campos marcados.", fieldErrors: z.flattenError(parsed.error).fieldErrors, at: Date.now() };
+    }
+    const category = options.categories.find((c) => c.id === payload.categoryId)?.name ?? "Novedad";
+    const site = options.sites.find((c) => c.id === payload.siteId)?.name;
+    await enqueueOffline({ kind: "incident", clientId: clientId.current, payload, label: ["Novedad", category, site].filter(Boolean).join(" · ") });
+    return {
+      ok: true,
+      message: "Sin conexión: la novedad quedó guardada en el teléfono y se enviará sola cuando vuelva la señal. Después podrás firmar el reporte.",
+      at: Date.now(),
+    };
+  }
+  async function save(prev: ActionState, formData: FormData): Promise<ActionState> {
+    if (!incident) formData.set("clientId", clientId.current);
+    if (!navigator.onLine) return saveOnPhone(formData);
+    try {
+      return await saveIncidentAction(prev, formData);
+    } catch {
+      return saveOnPhone(formData);
+    }
+  }
+  const { onSubmit, pending, errors } = useActionForm(save, {
+    // Guardada en el teléfono: el formulario queda listo para la siguiente.
+    onSuccess: (state) => {
+      if (state.redirectTo || incident) return;
+      formRef.current?.reset();
+      clientId.current = newClientId();
+      const when = formRef.current?.elements.namedItem("occurredAt") as HTMLInputElement | null;
+      if (when) when.value = when.max = localDateTimeInput(new Date());
+    },
+  });
+  // La pantalla puede venir de la copia guardada en el teléfono: hora sugerida y límite según el reloj del teléfono.
+  useEffect(() => {
+    const el = formRef.current?.elements.namedItem("occurredAt") as HTMLInputElement | null;
+    if (!el || incident) return;
+    const current = localDateTimeInput(new Date());
+    el.max = current;
+    if (el.value === now) el.value = current;
+  }, [now, incident]);
   const select = (name: string, opts: Option[], value: string | null | undefined, empty: string) => (
     <Select name={name} defaultValue={value ?? ""}>
       <option value="">{empty}</option>
@@ -55,7 +109,7 @@ export function IncidentForm({
     </Select>
   );
   return (
-    <form onSubmit={onSubmit} className="space-y-6" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-6" noValidate>
       {incident && <input type="hidden" name="id" value={incident.id} />}
       <Card>
         <CardHeader title="¿Qué pasó?" />

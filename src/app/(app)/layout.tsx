@@ -11,6 +11,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <AppShell
       user={{
+        id: user.id,
         name: user.name,
         email: user.email,
         roles: user.roles.map((r) => r.name),

@@ -20,6 +20,9 @@ export const incidentSchema = z
     status: z.enum(IncidentStatus).default("PENDING"),
     actionsTaken: zOptionalText(5000),
     observations: zOptionalText(5000),
+    // Registro sin conexión: UUID del teléfono (idempotencia) y marca de envío diferido.
+    clientId: z.string().uuid().optional(),
+    offline: z.preprocess((v) => v === true || v === "true", z.boolean()).default(false),
   })
   .superRefine((d, ctx) => {
     if (d.status === "SOLVED" && (d.actionsTaken ?? "").length < 5) {

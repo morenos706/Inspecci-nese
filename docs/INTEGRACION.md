@@ -178,6 +178,25 @@ probado y sus datos migrados.
   `2026-12-christmas`). Migración `20261218090000_christmas_plan` (el
   proceso de una novedad pasa a ser opcional). Los campos `clientId` y
   `offline` quedan listos para el modo sin conexión (3c).
+- 3c ✅ Modo sin conexión (PWA) para el Plan Navidad y las novedades, como
+  en la Bitácora y ampliado a las novedades. Service worker propio
+  (`public/sw.js`): las pantallas de campo (tablero y registro del Plan
+  Navidad, entrega de turno y registro de novedad, según los permisos del
+  usuario) se guardan en el teléfono con todos sus archivos y abren sin
+  señal; otra pantalla sin señal muestra `/offline` con lo pendiente. Sin
+  señal (o si el envío se corta), el formulario valida en el teléfono y
+  guarda el registro en una cola (IndexedDB) con su `clientId`; la hora del
+  formulario y la franja de entrega se calculan con el reloj del teléfono, y
+  la entrega guarda la hora real de las firmas. La cola se envía sola en
+  orden al volver la señal (y cada 30 s) a `POST /api/offline/sync`,
+  idempotente por `clientId` (un reintento nunca duplica). Franja de estado:
+  «Sin conexión», registros por enviar, los rechazados con su motivo
+  (descartar o reintentar) y aviso si la sesión expiró (los registros se
+  conservan). Solo se envían los registros de quien tiene la sesión abierta;
+  al cerrar sesión se borran las pantallas guardadas, no la cola. Las
+  novedades enviadas desde la cola quedan con la firma del reporte
+  pendiente (aviso con enlace «Firmar»). Migración
+  `20261219090000_offline_sync` (`incidents.clientId` / `offline`).
 
 ### Ajustes solicitados (diciembre 2026)
 

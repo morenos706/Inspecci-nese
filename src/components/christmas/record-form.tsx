@@ -1,5 +1,6 @@
 "use client";
 
+import { z } from "zod";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -11,8 +12,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { newClientId, shrinkPhoto, useDeviceLocation } from "@/components/christmas/use-device-location";
-import { XMAS_BALLOON_STATES, XMAS_CAPTURE_STATES, XMAS_DIRECTIONS, XMAS_MAX_PHOTOS, XMAS_TRAJECTORIES } from "@/lib/christmas";
-import { cn } from "@/lib/utils";
+import {
+  XMAS_BALLOON_STATES,
+  XMAS_CAPTURE_STATES,
+  XMAS_DIRECTIONS,
+  XMAS_MAX_PHOTOS,
+  XMAS_RECORD_MAX_DAYS_BACK,
+  XMAS_TRAJECTORIES,
+} from "@/lib/christmas";
+import { enqueueOffline } from "@/lib/offline-queue";
+import { cn, localDateTimeInput } from "@/lib/utils";
+import { xmasRecordSchema } from "@/lib/validation/christmas";
 import { saveXmasRecordAction } from "@/server/actions/christmas.actions";
 
 const REMEMBER = "xmas.record.defaults";
@@ -56,6 +66,15 @@ export function RecordForm({
       if (el && value && !el.value) el.value = value;
     }
   }, []);
+  // La pantalla puede venir de la copia guardada en el teléfono: la hora sugerida y los límites se toman del reloj del teléfono.
+  useEffect(() => {
+    const el = formRef.current?.elements.namedItem("occurredAt") as HTMLInputElement | null;
+    if (!el) return;
+    const current = localDateTimeInput(new Date());
+    el.max = current;
+    el.min = localDateTimeInput(new Date(Date.now() - XMAS_RECORD_MAX_DAYS_BACK * 86_400_000));
+    if (el.value === now) el.value = current;
+  }, [now]);
   const err = (f: string) => errors[f];
   const capture = kind === "CAPTURE";
 
@@ -95,14 +114,40 @@ export function RecordForm({
       offline: false,
       ...(location.status === "OBTAINED" ? { latitude: location.latitude, longitude: location.longitude, accuracy: location.accuracy } : {}),
     };
-    startTransition(async () => {
-      const result = await saveXmasRecordAction(input);
-      setErrors(result.fieldErrors ?? {});
-      if (!result.ok) {
-        toast.error(result.message ?? "No se pudo guardar.");
-        return;
+    const label = () => {
+      const site = sites.find((s) => s.id === input.siteId)?.name ?? "";
+      return [capture ? "Captura" : "Avistamiento", site, input.post].filter(Boolean).join(" · ");
+    };
+    // Sin señal (o si el envío falla en el camino): se valida aquí y se guarda en el teléfono.
+    async function saveOnPhone(): Promise<boolean> {
+      const parsed = xmasRecordSchema.safeParse(input);
+      if (!parsed.success) {
+        setErrors(z.flattenError(parsed.error).fieldErrors as Record<string, string[]>);
+        toast.error("Revisa los campos marcados.");
+        return false;
       }
-      toast.success(result.message);
+      await enqueueOffline({ kind: "xmas-record", clientId: input.clientId, payload: input, label: label() });
+      setErrors({});
+      toast.success("Sin conexión: el registro quedó guardado en el teléfono y se enviará solo cuando vuelva la señal.");
+      return true;
+    }
+    startTransition(async () => {
+      let saved: boolean;
+      if (!navigator.onLine) {
+        saved = await saveOnPhone();
+      } else {
+        const result = await saveXmasRecordAction(input).catch(() => null);
+        if (!result) {
+          saved = await saveOnPhone();
+        } else {
+          setErrors(result.fieldErrors ?? {});
+          if (!result.ok) toast.error(result.message ?? "No se pudo guardar.");
+          else toast.success(result.message);
+          saved = result.ok;
+          if (saved) router.refresh();
+        }
+      }
+      if (!saved) return;
       try {
         localStorage.setItem(REMEMBER, JSON.stringify({ siteId: input.siteId, post: input.post, reporterName: input.reporterName }));
       } catch {
@@ -117,7 +162,8 @@ export function RecordForm({
       }
       const fire = formRef.current?.elements.namedItem("fireStarted") as HTMLInputElement | null;
       if (fire) fire.checked = false;
-      router.refresh();
+      const when = formRef.current?.elements.namedItem("occurredAt") as HTMLInputElement | null;
+      if (when) when.value = when.max = localDateTimeInput(new Date());
     });
   }
 

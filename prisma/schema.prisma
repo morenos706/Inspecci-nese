@@ -1317,6 +1317,8 @@ model Incident {
   voided        Boolean        @default(false)
   voidReason    String?
   legacyId      Int?           @unique // id en la Bitácora (migración)
+  clientId      String?        @unique // UUID generado en el teléfono (registro sin conexión, evita duplicados)
+  offline       Boolean        @default(false) // registrada sin señal y enviada después
   createdById   String
   updatedById   String?
   createdAt     DateTime       @default(now())

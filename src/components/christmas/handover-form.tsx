@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Clock } from "lucide-react";
@@ -11,7 +12,20 @@ import { FormField } from "@/components/ui/form-field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { StrokeField } from "@/components/christmas/stroke-field";
 import { newClientId, useDeviceLocation } from "@/components/christmas/use-device-location";
-import { hour12, XMAS_EQUIPMENT_LABELS, XMAS_RAIN, XMAS_SHIFT_LABELS, XMAS_SHIFTS, XMAS_WIND, type HandoverWindow } from "@/lib/christmas";
+import {
+  handoverWindow,
+  hour12,
+  nextHandoverOpening,
+  XMAS_EQUIPMENT_LABELS,
+  XMAS_RAIN,
+  XMAS_SHIFT_LABELS,
+  XMAS_SHIFTS,
+  XMAS_WIND,
+  type HandoverWindow,
+} from "@/lib/christmas";
+import { enqueueOffline } from "@/lib/offline-queue";
+import { localDateTimeInput } from "@/lib/utils";
+import { xmasHandoverSchema } from "@/lib/validation/christmas";
 import { saveXmasHandoverAction } from "@/server/actions/christmas.actions";
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -21,8 +35,8 @@ export function HandoverForm({
   sites,
   posts,
   names,
-  window: openWindow,
-  nextOpening,
+  window: serverWindow,
+  nextOpening: serverNextOpening,
   canLate,
   today,
   minLateDate,
@@ -38,8 +52,24 @@ export function HandoverForm({
   minLateDate: string;
   preset: { siteId?: string; post?: string; shiftDate?: string; shift?: XmasShift };
 }) {
+  // Franja de entrega según el reloj del teléfono (la pantalla puede venir de la copia guardada sin señal).
+  const [clock, setClock] = useState({ window: serverWindow, nextOpening: serverNextOpening });
+  useEffect(() => {
+    const tick = () => {
+      const local = localDateTimeInput(new Date());
+      setClock({ window: handoverWindow(local), nextOpening: nextHandoverOpening(local) });
+    };
+    const frame = requestAnimationFrame(tick);
+    const timer = setInterval(tick, 30_000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(timer);
+    };
+  }, []);
+  const openWindow = clock.window;
+  const nextOpening = clock.nextOpening;
   const [late, setLate] = useState(
-    Boolean(canLate && preset.shiftDate && (!openWindow || preset.shiftDate !== openWindow.shiftDate || preset.shift !== openWindow.shift)),
+    Boolean(canLate && preset.shiftDate && (!serverWindow || preset.shiftDate !== serverWindow.shiftDate || preset.shift !== serverWindow.shift)),
   );
   const [strokes, setStrokes] = useState<{ deliver: string | null; receiver: string | null }>({ deliver: null, receiver: null });
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
@@ -74,8 +104,29 @@ export function HandoverForm({
       offline: false,
       ...(location.status === "OBTAINED" ? { latitude: location.latitude, longitude: location.longitude, accuracy: location.accuracy } : {}),
     };
+    // Sin señal (o si el envío falla en el camino): se valida aquí, se guarda en el teléfono con la hora de la firma.
+    async function saveOnPhone() {
+      const payload = { ...input, offline: true, signedAt: localDateTimeInput(new Date()) };
+      const parsed = xmasHandoverSchema.safeParse(payload);
+      if (!parsed.success) {
+        setErrors(z.flattenError(parsed.error).fieldErrors as Record<string, string[]>);
+        toast.error("Revisa los campos marcados.");
+        return;
+      }
+      const site = sites.find((s) => s.id === input.siteId)?.name ?? "";
+      await enqueueOffline({
+        kind: "xmas-handover",
+        clientId: input.clientId,
+        payload,
+        label: ["Entrega de turno", site, input.post].filter(Boolean).join(" · "),
+      });
+      toast.success("Sin conexión: la entrega quedó guardada en el teléfono con sus firmas y se enviará sola cuando vuelva la señal.");
+      router.push("/christmas");
+    }
     startTransition(async () => {
-      const result = await saveXmasHandoverAction(input);
+      if (!navigator.onLine) return saveOnPhone();
+      const result = await saveXmasHandoverAction(input).catch(() => null);
+      if (!result) return saveOnPhone();
       setErrors(result.fieldErrors ?? {});
       if (!result.ok) {
         toast.error(result.message ?? "No se pudo guardar.");
@@ -110,12 +161,12 @@ export function HandoverForm({
             {openWindow ? (
               <span>
                 Franja abierta: se entrega el turno de <strong>{XMAS_SHIFT_LABELS[openWindow.shift]}</strong> del {dmy(openWindow.shiftDate)}, hasta
-                las {hour12(openWindow.closes)}.
+                las {hour12(openWindow.closes)}
               </span>
             ) : (
               <span>
                 La entrega solo se registra cerca del cambio de turno (6:00 a. m., 2:00 p. m. y 10:00 p. m.), desde 30 minutos antes hasta 2 horas
-                después. La próxima franja abre a las <strong>{hour12(nextOpening)}</strong>.
+                después. La próxima franja abre a las <strong>{hour12(nextOpening)}</strong>
               </span>
             )}
           </p>

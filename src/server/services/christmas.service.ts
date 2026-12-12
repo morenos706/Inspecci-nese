@@ -193,7 +193,7 @@ export async function createRecord(input: XmasRecordInput, ctx: ServiceContext) 
             excludeUserId: ctx.user.id,
             type: "christmas.fire",
             title: `Conato de incendio por globo: ${code}`,
-            body: `Captura en ${site.name} (${data.post}) a las ${hour12(local)}. Lugar: ${data.landingPlace}. Reporta: ${data.reporterName}.`,
+            body: `Captura en ${site.name} (${data.post}) a las ${hour12(local)} · Lugar: ${data.landingPlace}. Reporta: ${data.reporterName}.`,
             link: `/christmas/records/${record.id}`,
             dedupeKey: `christmas.fire:${record.id}`,
           },
@@ -424,7 +424,7 @@ export async function createHandover(input: XmasHandoverInput, ctx: ServiceConte
     if (!window) {
       throw new DomainError(
         "La entrega de turno solo se puede registrar cerca del cambio de turno (6:00 a. m., 2:00 p. m. y 10:00 p. m.), " +
-          `desde 30 minutos antes hasta 2 horas después. La próxima se habilita a las ${hour12(nextHandoverOpening(signedLocal))}.`,
+          `desde 30 minutos antes hasta 2 horas después. La próxima se habilita a las ${hour12(nextHandoverOpening(signedLocal))}`,
       );
     }
     shiftDate = window.shiftDate;

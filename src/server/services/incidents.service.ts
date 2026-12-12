@@ -327,11 +327,19 @@ const comparable = (v: Omit<ReturnType<typeof values>, "processId"> & { processI
 
 export async function createIncident(input: IncidentInput, ctx: ServiceContext) {
   if (!ctx.user.permissions.has("incidents.create") && !canManageIncidents(ctx.user)) throw new AuthorizationError();
+  // Reenvío desde la cola sin conexión: si ya llegó, se devuelve la misma novedad.
+  if (input.clientId) {
+    const existing = await db.incident.findUnique({ where: { clientId: input.clientId }, select: { id: true, number: true } });
+    if (existing) return { ...existing, code: incidentCode(existing.number), duplicate: true };
+  }
   const occurredAt = occurredAtFrom(input);
   await validateReferences(input);
   const data = values(input, occurredAt);
   return db.$transaction(async (tx) => {
-    const incident = await tx.incident.create({ data: { ...data, createdById: ctx.user.id }, select: { id: true, number: true } });
+    const incident = await tx.incident.create({
+      data: { ...data, clientId: input.clientId ?? null, offline: Boolean(input.clientId && input.offline), createdById: ctx.user.id },
+      select: { id: true, number: true },
+    });
     await audit(auditCtx(ctx), { action: "incident.create", entityType: "Incident", entityId: incident.id, after: comparable(data) }, tx);
     const code = incidentCode(incident.number);
     await notify(
@@ -346,7 +354,7 @@ export async function createIncident(input: IncidentInput, ctx: ServiceContext) 
       },
       tx,
     );
-    return { ...incident, code };
+    return { ...incident, code, duplicate: false };
   });
 }
 
