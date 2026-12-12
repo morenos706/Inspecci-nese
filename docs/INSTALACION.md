@@ -264,6 +264,7 @@ $COMPOSE up -d --no-build
 - [ ] `deploy/.env.production` con permisos `600` y secretos generados (nunca los de ejemplo).
 - [ ] Firewall: solo 443 (y 80 si opción A) abiertos a los usuarios; SSH solo desde la red de TI.
 - [ ] La base de datos **no** se publica: PostgreSQL solo es accesible dentro de Docker.
+- [ ] RLS activo en todas las tablas (lo aplica `migrate` al arrancar; ver [`SEGURIDAD.md`](SEGURIDAD.md)).
 - [ ] Respaldos diarios copiados fuera del servidor y restauración probada.
 - [ ] Actualizaciones del sistema operativo y de Docker al día.
 - [ ] La cuenta de Super Administrador cambió su clave temporal; cada persona usa su propio usuario.

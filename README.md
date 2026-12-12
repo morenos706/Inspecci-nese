@@ -102,6 +102,7 @@ Antes de cada commit: `npm run lint && npm run typecheck && npm test && npm run 
 | [`docs/FUNCIONALIDADES.md`](docs/FUNCIONALIDADES.md) | Detalle de funciones del módulo Inspecciones |
 | [`docs/PRUEBAS.md`](docs/PRUEBAS.md) | Recorridos de prueba por módulo y usuarios de demostración |
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Arquitectura, capas, permisos, decisiones técnicas |
+| [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md) | Claves, RLS de la base de datos y controles de seguridad |
 | [`docs/MODELO-DATOS.md`](docs/MODELO-DATOS.md) | Base de datos: diagrama y tablas |
 | [`docs/INTEGRACION.md`](docs/INTEGRACION.md) | Plan y avance de la unión con SIGBE y la Bitácora |
 

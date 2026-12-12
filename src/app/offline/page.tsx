@@ -30,6 +30,7 @@ export default function OfflinePage() {
         {LINKS.map((l) => (
           <li key={l.href}>
             {/* Enlaces normales (no Link): sin señal, la navegación completa la atiende la copia guardada. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- navegación completa a propósito */}
             <a
               href={l.href}
               className="flex h-12 items-center rounded-lg border border-border bg-surface px-4 font-medium text-primary hover:bg-surface-muted"

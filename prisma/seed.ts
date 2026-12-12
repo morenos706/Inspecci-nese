@@ -1,6 +1,8 @@
 /**
  * Seed del sistema.
  *
+ *  0. Seguridad a nivel de fila (SIEMPRE, idempotente): RLS en todas las
+ *     tablas, con acceso solo para el rol de la aplicación (ver prisma/rls.ts).
  *  1. Catálogo (SIEMPRE, idempotente): permisos, roles del sistema y parámetros.
  *     Se puede ejecutar en producción para sincronizar permisos nuevos.
  *  2. Datos de demostración (solo si SEED_DEMO=true y la BD no tiene
@@ -21,6 +23,7 @@ import { PrismaClient, type InspectionFrequency, type Priority, type ResponseTyp
 import { ALL_PERMISSIONS, PERMISSIONS, ROLE_PERMISSION_GRANTS, SYSTEM_ROLES } from "../src/lib/permissions";
 import { scheduleFields } from "../src/lib/scheduling";
 import { expiryLabelFromQuestion } from "../src/lib/expiry";
+import { ensureRowLevelSecurity } from "./rls";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -767,6 +770,7 @@ async function ensureAdminExists() {
 }
 
 async function main() {
+  await ensureRowLevelSecurity(db);
   await seedCatalog();
   await seedDemo();
   await ensureAdminExists();
