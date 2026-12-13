@@ -2,12 +2,14 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// Cada tono: fondo del ícono + franja superior con la paleta Prebel.
 const tones = {
-  primary: "bg-primary-soft text-primary",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-  neutral: "bg-slate-100 text-slate-700",
+  primary: { chip: "bg-prebel-blue-soft text-prebel-blue-ink", accent: "bg-prebel-blue" },
+  success: { chip: "bg-prebel-green-soft text-prebel-green-ink", accent: "bg-prebel-green" },
+  warning: { chip: "bg-warning-soft text-warning", accent: "bg-[#e0a43a]" },
+  danger: { chip: "bg-prebel-coral-soft text-prebel-coral-ink", accent: "bg-prebel-coral" },
+  neutral: { chip: "bg-prebel-forest-soft text-prebel-forest-ink", accent: "bg-prebel-forest" },
+  sky: { chip: "bg-prebel-sky-soft text-prebel-sky-ink", accent: "bg-prebel-sky" },
 } as const;
 
 export function StatCard({
@@ -26,8 +28,9 @@ export function StatCard({
   hint?: string;
 }) {
   const body = (
-    <div className="flex items-center gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm transition-colors hover:border-border-strong">
-      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-lg", tones[tone])}>
+    <div className="relative flex items-center gap-4 overflow-hidden rounded-xl border border-border bg-surface p-4 pt-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <span className={cn("absolute inset-x-0 top-0 h-1", tones[tone].accent)} aria-hidden />
+      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", tones[tone].chip)}>
         <Icon className="h-5 w-5" aria-hidden />
       </span>
       <div className="min-w-0">

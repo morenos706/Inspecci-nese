@@ -1,9 +1,25 @@
 import Link from "next/link";
-import { AlertOctagon, BatteryWarning, Boxes, ClipboardList, Flame, ShieldCheck, Timer, Building2, CalendarCheck, CalendarClock, KeyRound, MapPin, Network, Users } from "lucide-react";
+import {
+  AlertOctagon,
+  BatteryWarning,
+  Boxes,
+  ClipboardList,
+  Flame,
+  ShieldCheck,
+  Timer,
+  Building2,
+  CalendarCheck,
+  CalendarClock,
+  KeyRound,
+  MapPin,
+  Network,
+  Users,
+} from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { BrandHero } from "@/components/ui/brand-hero";
+import { InstallAppCard } from "@/components/layout/install-app";
 import { StatCard } from "@/components/ui/stat-card";
 import { getReadScope, hasPermission, requirePageUser } from "@/server/auth/current-user";
 import { scheduleSummary } from "@/server/services/elements.service";
@@ -27,17 +43,24 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader
-        title={`Hola, ${firstName}`}
-        description="Resumen general del sistema de inspecciones."
+      <BrandHero
+        eyebrow="SST · Prebel"
+        title={
+          <>
+            Hola, <b className="font-bold">{firstName}</b>
+          </>
+        }
+        description="Resumen del Sistema de Gestión de Amenazas: inspecciones, vencimientos y planes de acción."
         actions={
           hasPermission(user, "inspections.perform") && (
-            <ButtonLink href="/inspections" size="lg">
+            <ButtonLink href="/inspections" size="lg" className="bg-prebel-coral text-brand-navy hover:bg-[#ff9d8e]">
               Ir a mis inspecciones
             </ButtonLink>
           )
         }
       />
+
+      <InstallAppCard />
 
       {schedule && schedule.expired > 0 && (
         <Alert tone="danger" className="mb-4" title={`ALERTA CRÍTICA: ${schedule.expired} elemento(s) con vencimiento expirado`}>
@@ -61,7 +84,7 @@ export default async function DashboardPage() {
         <section aria-label="Mis planes de acción" className="mb-6">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-subtle">Mis planes de acción</h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label="Abiertos" value={plans.open} icon={ClipboardList} href="/action-plans?view=mine" />
+            <StatCard label="Abiertos" value={plans.open} icon={ClipboardList} tone="sky" href="/action-plans?view=mine" />
             <StatCard label="Vencidos" value={plans.overdue} icon={Timer} tone="danger" href="/action-plans?view=mine&overdue=1" />
             {user.permissions.has("actions.verify") && (
               <StatCard label="Por verificar" value={plans.toVerify} icon={ShieldCheck} tone="warning" href="/action-plans?view=all&status=SOLVED" />
@@ -94,10 +117,10 @@ export default async function DashboardPage() {
 
       {summary && (
         <section aria-label="Datos maestros" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <StatCard label="Usuarios activos" value={summary.users} icon={Users} href="/admin/users" />
-          <StatCard label="Roles" value={summary.roles} icon={KeyRound} tone="neutral" href="/admin/roles" />
+          <StatCard label="Usuarios activos" value={summary.users} icon={Users} tone="sky" href="/admin/users" />
+          <StatCard label="Roles" value={summary.roles} icon={KeyRound} href="/admin/roles" />
           <StatCard label="Procesos" value={summary.processes} icon={Network} tone="success" href="/admin/processes" />
-          <StatCard label="Sedes" value={summary.sites} icon={Building2} tone="warning" href="/admin/sites" />
+          <StatCard label="Sedes" value={summary.sites} icon={Building2} tone="danger" href="/admin/sites" />
           <StatCard label="Zonas" value={summary.zones} icon={MapPin} tone="neutral" href="/admin/sites" />
         </section>
       )}

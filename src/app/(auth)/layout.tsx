@@ -9,7 +9,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="grid min-h-dvh grid-cols-1 md:grid-cols-[1.1fr_1fr]">
-      <aside className="relative flex min-h-56 flex-col justify-between gap-8 overflow-hidden bg-[linear-gradient(140deg,#2f4a5e_0%,#40637d_40%,#5c7f71_75%,#5e8ab4_100%)] px-6 py-7 text-white md:p-12">
+      <aside className="relative flex min-h-56 flex-col justify-between gap-8 overflow-hidden bg-[linear-gradient(140deg,#2f4a5e_0%,#40637d_40%,#5c7f71_75%,#5e8ab4_100%)] px-6 pb-7 pt-[max(1.75rem,env(safe-area-inset-top))] text-white md:p-12">
         <div
           aria-hidden
           className="pointer-events-none absolute -bottom-44 -right-40 h-[520px] w-[520px] bg-[radial-gradient(circle,rgba(255,134,116,0.45),transparent_65%)]"

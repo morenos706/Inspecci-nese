@@ -99,14 +99,13 @@ export function NotificationBell({ variant }: { variant: "desktop" | "mobile" })
   const label = unread > 0 ? `Notificaciones: ${unread} sin leer` : "Notificaciones";
   const badge = unread > 0 && (
     <span
-      className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface"
+      className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-brand-navy"
       aria-hidden
     >
       {unread > 99 ? "99+" : unread}
     </span>
   );
-  const buttonClass =
-    "relative flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-foreground";
+  const buttonClass = "relative flex h-11 w-11 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 hover:text-white"; // sobre el degradado de marca
 
   if (variant === "mobile") {
     return (

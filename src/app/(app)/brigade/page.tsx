@@ -63,8 +63,14 @@ export default async function BrigadeDashboardPage() {
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Brigadistas activos" value={d.members.brigadiers} icon={ShieldPlus} href="/brigade/members/brigadistas" />
-        <StatCard label="Coordinadores de evacuación" value={d.members.coordinators} icon={DoorOpen} href="/brigade/members/coordinadores" />
-        <StatCard label="Comité de emergencias" value={d.members.committee} icon={UsersRound} href="/brigade/members/comite" />
+        <StatCard
+          label="Coordinadores de evacuación"
+          value={d.members.coordinators}
+          icon={DoorOpen}
+          tone="sky"
+          href="/brigade/members/coordinadores"
+        />
+        <StatCard label="Comité de emergencias" value={d.members.committee} icon={UsersRound} tone="success" href="/brigade/members/comite" />
         {d.commitments ? (
           <StatCard
             label="Compromisos abiertos"

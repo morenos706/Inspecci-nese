@@ -23,8 +23,9 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-foreground sm:text-2xl">{title}</h1>
-          {description && <p className="mt-1 text-sm text-subtle">{description}</p>}
+          <h1 className="text-xl font-semibold text-brand-navy sm:text-2xl">{title}</h1>
+          <span className="brand-bar mt-2 block h-1 w-16 rounded-full" aria-hidden />
+          {description && <p className="mt-2 text-sm text-subtle">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

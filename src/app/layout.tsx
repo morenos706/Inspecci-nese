@@ -10,7 +10,8 @@ export const metadata: Metadata = {
   title: { default: "Sistema de Gestión de Amenazas - SST · Prebel", template: "%s · Amenazas SST" },
   description: "Plataforma de la Brigada de Emergencias: inspecciones, brigadistas y novedades",
   applicationName: "Amenazas SST",
-  appleWebApp: { capable: true, title: "Brigada", statusBarStyle: "default" },
+  // Barra de estado translúcida: el encabezado de marca llega hasta el borde (ver .pt-safe).
+  appleWebApp: { capable: true, title: "Amenazas SST", statusBarStyle: "black-translucent" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#40637d",
+  themeColor: "#2f4a5e",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
