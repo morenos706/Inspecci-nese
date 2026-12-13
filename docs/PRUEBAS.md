@@ -62,6 +62,8 @@ hallazgos, planes de acción y 12 meses de historial para los indicadores.
 1. Ingresa desde el celular (o con la vista móvil del navegador) como
    `inspector@inspecciones.local` → **Ir a mis inspecciones**.
 2. Elige **Zona 1 – Bodega principal** → **Inspeccionar** en `EXT-023`.
+   Arriba está **Fotografía del elemento**: es obligatoria (al menos una foto
+   del equipo) y sale en el informe PDF de la inspección.
 3. Responde "¿Tiene acceso libre?" con **NO**: aparece el registro del hallazgo
    con prioridad, responsable y fecha límite sugeridos. Regístralo y agrégale
    una foto con **Tomar foto**.

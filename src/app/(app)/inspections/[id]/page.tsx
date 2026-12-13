@@ -32,7 +32,13 @@ function EvidenceStrip({ evidences }: { evidences: { id: string; fileName: strin
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {evidences.map((e) => (
-        <a key={e.id} href={`/api/evidences/${e.id}`} target="_blank" rel="noopener" className="block h-20 w-20 overflow-hidden rounded-lg border border-border">
+        <a
+          key={e.id}
+          href={`/api/evidences/${e.id}`}
+          target="_blank"
+          rel="noopener"
+          className="block h-20 w-20 overflow-hidden rounded-lg border border-border"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- archivo privado servido con control de acceso */}
           <img src={`/api/evidences/${e.id}`} alt={e.fileName} className="h-full w-full object-cover" loading="lazy" />
         </a>
@@ -68,6 +74,7 @@ export default async function InspectionPage({ params }: PageProps<"/inspections
             id: run.id,
             number: run.number,
             notes: run.notes,
+            photos: run.evidences,
             element: {
               code: run.element.code,
               name: run.element.name,
@@ -175,6 +182,15 @@ export default async function InspectionPage({ params }: PageProps<"/inspections
           defaultResponsibleId={inspection.element.responsibleId}
           today={todayISO(new Date(), env.APP_TIMEZONE)}
         />
+      )}
+
+      {inspection.evidences.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader title="Fotografía del elemento" />
+          <CardBody>
+            <EvidenceStrip evidences={inspection.evidences} />
+          </CardBody>
+        </Card>
       )}
 
       <Card className="mb-6">

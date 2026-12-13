@@ -14,6 +14,7 @@ import { storage } from "@/server/storage";
 const MAX_DRILL_EVIDENCES = 30;
 
 export type EvidenceTarget =
+  | { kind: "inspection"; inspectionId: string }
   | { kind: "answer"; inspectionId: string; questionId: string }
   | { kind: "finding"; findingId: string }
   | { kind: "actionPlan"; actionPlanId: string }
@@ -60,6 +61,17 @@ export async function uploadEvidence(target: EvidenceTarget, file: { name: strin
       throw new DomainError("Solo se adjuntan evidencias a planes pendientes o en proceso.");
     }
     link = { actionPlanId: plan.id };
+  } else if (target.kind === "inspection") {
+    // Fotografía general del elemento: solo el brigadista de la inspección en curso.
+    const inspection = await db.inspection.findFirst({
+      where: { id: target.inspectionId },
+      select: { id: true, inspectorId: true, status: true },
+    });
+    if (!inspection) throw new NotFoundError("La inspección no existe.");
+    if (inspection.inspectorId !== ctx.user.id || inspection.status !== "IN_PROGRESS") {
+      throw new AuthorizationError("Solo se pueden agregar fotos a tu inspección en curso.");
+    }
+    link = { inspectionId: inspection.id };
   } else if (target.kind === "answer") {
     const answer = await ensureAnswer(target.inspectionId, target.questionId, ctx.user);
     link = { answerId: answer.id, inspectionId: target.inspectionId };
@@ -84,7 +96,9 @@ export async function uploadEvidence(target: EvidenceTarget, file: { name: strin
           ? { actionPlanId: link.actionPlanId }
           : link.drillId
             ? { drillId: link.drillId }
-            : { findingId: link.findingId }),
+            : link.findingId
+              ? { findingId: link.findingId }
+              : { inspectionId: link.inspectionId, answerId: null, findingId: null }),
     },
   });
   const max = link.drillId ? MAX_DRILL_EVIDENCES : MAX_EVIDENCES_PER_TARGET;
@@ -112,6 +126,8 @@ export async function uploadEvidence(target: EvidenceTarget, file: { name: strin
           findingId: link.findingId ?? null,
           actionPlanId: link.actionPlanId ?? null,
           drillId: link.drillId ?? null,
+          // Solo la fotografía general queda ligada directo a la inspección.
+          inspectionId: target.kind === "inspection" ? (link.inspectionId ?? null) : null,
         },
         select: { id: true, fileName: true },
       });
@@ -153,6 +169,7 @@ const evidenceAccessSelect = {
     },
   },
   actionPlan: { select: { status: true, responsibleId: true, finding: { select: { processId: true } } } },
+  inspection: { select: { inspectorId: true, processId: true, status: true } },
   element: { select: { processId: true } },
   drillId: true,
 } as const;
@@ -166,7 +183,7 @@ function loadEvidence(id: string) {
 /** Regla de acceso: quien la subió, o quien puede leer la entidad relacionada según su alcance. */
 function canView(user: CurrentUser, ev: EvidenceAccess): boolean {
   if (ev.uploadedById === user.id) return true;
-  const inspection = ev.answer?.inspection ?? ev.finding?.inspection;
+  const inspection = ev.answer?.inspection ?? ev.finding?.inspection ?? ev.inspection;
   if (inspection) {
     const scope = getReadScope(user, "inspections");
     if (scope === "all") return true;
@@ -206,7 +223,7 @@ export async function getEvidenceFile(id: string, user: CurrentUser) {
 export async function deleteEvidence(id: string, ctx: ServiceContext) {
   const ev = await loadEvidence(id);
   if (!ev || ev.deletedAt) throw new NotFoundError("El archivo no existe.");
-  const inspection = ev.answer?.inspection ?? ev.finding?.inspection;
+  const inspection = ev.answer?.inspection ?? ev.finding?.inspection ?? ev.inspection;
   // En simulacros, quien gestiona simulacros puede retirar cualquier evidencia.
   if (ev.drillId) {
     if (!ctx.user.permissions.has("drills.manage")) throw new AuthorizationError();

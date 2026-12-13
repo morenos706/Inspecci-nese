@@ -14,6 +14,7 @@ export interface EvidenceThumb {
 }
 
 type Target =
+  | { kind: "inspection"; inspectionId: string }
   | { kind: "answer"; inspectionId: string; questionId: string }
   | { kind: "finding"; findingId: string }
   | { kind: "actionPlan"; actionPlanId: string }

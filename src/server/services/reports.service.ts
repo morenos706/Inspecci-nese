@@ -485,9 +485,10 @@ export async function buildInspectionPdf(inspectionId: string, user: CurrentUser
     where: {
       deletedAt: null,
       kind: "PHOTO",
-      OR: [{ answer: { inspectionId } }, { finding: { inspectionId } }],
+      OR: [{ inspectionId, answerId: null, findingId: null }, { answer: { inspectionId } }, { finding: { inspectionId } }],
     },
     select: { id: true, storageKey: true, mimeType: true, answerId: true, findingId: true },
+    orderBy: { createdAt: "asc" },
   });
   const meta = await reportMeta(user);
   const pdf = await PdfBuilder.create({ ...meta, title: `Inspección ${formatNumber(insp.number)}` });
@@ -561,6 +562,8 @@ export async function buildInspectionPdf(inspectionId: string, user: CurrentUser
 
   // Registro fotográfico (JPG/PNG), agrupado: respuestas y hallazgos.
   const photos = [];
+  // Primero la fotografía general del elemento, luego respuestas y hallazgos.
+  evidences.sort((x, y) => Number(Boolean(x.answerId || x.findingId)) - Number(Boolean(y.answerId || y.findingId)));
   for (const e of evidences.slice(0, 40)) {
     const bytes = await readStoredFile(e.storageKey);
     const img = bytes ? await pdf.embedImage(bytes, e.mimeType) : null;

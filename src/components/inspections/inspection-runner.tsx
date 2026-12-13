@@ -11,11 +11,7 @@ import { FindingPanel, type DraftFinding } from "@/components/inspections/findin
 import { PhotoUploader, type EvidenceThumb } from "@/components/inspections/photo-uploader";
 import { evaluateCompliance, type AnswerValue } from "@/lib/inspection-rules";
 import { cn, formatNumber } from "@/lib/utils";
-import {
-  cancelInspectionAction,
-  finalizeInspectionAction,
-  saveAnswerAction,
-} from "@/server/actions/inspections.actions";
+import { cancelInspectionAction, finalizeInspectionAction, saveAnswerAction } from "@/server/actions/inspections.actions";
 
 export interface RunnerAnswer {
   id: string;
@@ -53,6 +49,8 @@ export function InspectionRunner({
     id: string;
     number: number;
     notes: string | null;
+    /** Fotografía general del elemento (obligatoria para finalizar). */
+    photos: EvidenceThumb[];
     element: {
       code: string;
       name: string;
@@ -133,8 +131,9 @@ export function InspectionRunner({
   const answered = questions.filter(isAnswered).length;
   const missingRequired = questions.filter((q) => q.required && !isAnswered(q));
   const nonCompliantWithoutFinding = questions.filter(
-    (q) => q.generatesFinding && local[q.id]?.isCompliant === false && !(answers[q.id]?.findings.length),
+    (q) => q.generatesFinding && local[q.id]?.isCompliant === false && !answers[q.id]?.findings.length,
   );
+  const missingPhoto = inspection.photos.length === 0;
   const unsaved = Object.values(local).some((a) => a.status === "saving" || a.status === "error");
   const progress = questions.length ? Math.round((answered / questions.length) * 100) : 0;
 
@@ -157,6 +156,22 @@ export function InspectionRunner({
         </p>
       </div>
 
+      {/* Fotografía general del elemento: obligatoria */}
+      <section
+        aria-labelledby="general-photo"
+        className={cn("mb-4 rounded-xl border bg-surface p-4 shadow-sm", missingPhoto ? "border-amber-300" : "border-border")}
+      >
+        <h2 id="general-photo" className="text-base font-semibold">
+          Fotografía del elemento
+          <span className="text-danger" aria-label="obligatoria">
+            {" "}
+            *
+          </span>
+        </h2>
+        <p className="mb-3 mt-0.5 text-sm text-subtle">Toma al menos una foto del equipo como está hoy. Queda en el informe de la inspección.</p>
+        <PhotoUploader target={{ kind: "inspection", inspectionId: inspection.id }} photos={inspection.photos} label="Fotos del elemento" />
+      </section>
+
       {!online && (
         <Alert tone="warning" className="mb-4" title="Sin conexión">
           Las respuestas no se guardarán hasta recuperar la señal. Puedes reintentar cada una.
@@ -173,10 +188,7 @@ export function InspectionRunner({
           return (
             <li
               key={q.id}
-              className={cn(
-                "rounded-xl border bg-surface p-4 shadow-sm",
-                a?.isCompliant === false ? "border-red-300" : "border-border",
-              )}
+              className={cn("rounded-xl border bg-surface p-4 shadow-sm", a?.isCompliant === false ? "border-red-300" : "border-border")}
             >
               <div className="mb-3 flex items-start gap-3">
                 <span
@@ -199,9 +211,7 @@ export function InspectionRunner({
                   </p>
                   {q.helpText && <p className="mt-0.5 text-sm text-subtle">{q.helpText}</p>}
                   {q.tracksExpiry && (
-                    <p className="mt-0.5 text-xs font-medium text-danger">
-                      Fecha de vencimiento: si ya pasó, se registra como hallazgo crítico.
-                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-danger">Fecha de vencimiento: si ya pasó, se registra como hallazgo crítico.</p>
                   )}
                 </div>
                 <span className="shrink-0 text-xs" aria-live="polite">
@@ -281,8 +291,8 @@ export function InspectionRunner({
               )}
               {finding && a?.isCompliant !== false && (
                 <Alert tone="warning" className="mt-3">
-                  Hay un hallazgo ({formatNumber(finding.number)}) registrado para esta pregunta pero la respuesta ahora
-                  cumple. Si fue un error, elimínalo antes de finalizar.
+                  Hay un hallazgo ({formatNumber(finding.number)}) registrado para esta pregunta pero la respuesta ahora cumple. Si fue un error,
+                  elimínalo antes de finalizar.
                 </Alert>
               )}
             </li>
@@ -337,11 +347,16 @@ export function InspectionRunner({
             variant="primary"
             description={
               <div className="space-y-2">
+                {missingPhoto && (
+                  <Alert tone="danger" title="Falta la fotografía del elemento">
+                    Agrega al menos una foto en «Fotografía del elemento», al inicio del formulario.
+                  </Alert>
+                )}
                 {missingRequired.length > 0 ? (
                   <Alert tone="danger" title={`Faltan ${missingRequired.length} pregunta(s) obligatoria(s)`}>
                     {missingRequired.map((q) => q.text).join(" · ")}
                   </Alert>
-                ) : (
+                ) : missingPhoto ? null : (
                   <p>Se calculará el resultado y se programará la próxima inspección del elemento.</p>
                 )}
                 {nonCompliantWithoutFinding.length > 0 && (

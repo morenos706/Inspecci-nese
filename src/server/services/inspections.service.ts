@@ -270,6 +270,12 @@ export async function getInspectionForRunner(inspectionId: string, user: Current
       notes: true,
       startedAt: true,
       templateId: true,
+      // Fotografía general del elemento (obligatoria para finalizar)
+      evidences: {
+        where: { deletedAt: null, answerId: null, findingId: null },
+        select: { id: true, fileName: true },
+        orderBy: { createdAt: "asc" },
+      },
       element: {
         select: {
           id: true,
@@ -455,6 +461,8 @@ export async function finalizeInspection(inspectionId: string, notes: string | n
     const pending = questions.filter((q) => summary.missingRequired.includes(q.id)).map((q) => q.text);
     throw new DomainError(`Faltan ${pending.length} pregunta(s) obligatoria(s): ${pending.slice(0, 3).join(" · ")}`);
   }
+  const generalPhotos = await db.evidence.count({ where: { inspectionId, answerId: null, findingId: null, deletedAt: null } });
+  if (generalPhotos === 0) throw new DomainError("Agrega al menos una fotografía del elemento antes de finalizar.");
 
   // Fechas de vencimiento registradas (p.ej. recarga) → se copian al elemento.
   const expiryQuestion = questions
@@ -621,6 +629,11 @@ export async function getInspectionDetail(inspectionId: string, user: CurrentUse
           question: { select: { options: true, complianceRule: true } },
           evidences: { where: { deletedAt: null }, select: { id: true, fileName: true } },
         },
+      },
+      evidences: {
+        where: { deletedAt: null, answerId: null, findingId: null },
+        select: { id: true, fileName: true },
+        orderBy: { createdAt: "asc" },
       },
       findings: {
         orderBy: { number: "asc" },
