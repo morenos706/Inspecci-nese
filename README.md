@@ -41,7 +41,7 @@ npm install                 # dependencias; genera el cliente Prisma
 cp .env.example .env        # en Windows: copy .env.example .env
 docker compose up -d        # PostgreSQL (5432) y Mailpit, correo de prueba (8025)
 npm run db:deploy           # crea las tablas
-npm run db:seed             # permisos, roles y cuenta de Super Administrador
+npm run db:seed             # permisos, roles, formato de inspección y Super Administrador
 npm run dev                 # http://localhost:3000
 ```
 
@@ -66,7 +66,7 @@ npm run dev                 # http://localhost:3000
 | `npm run lint` · `npm run typecheck` · `npm test` | Revisión de código, tipos y pruebas unitarias |
 | `npm run db:migrate` | Crear o aplicar migraciones en desarrollo |
 | `npm run db:deploy` | Aplicar migraciones (servidor) |
-| `npm run db:seed` | Sincronizar permisos y roles y crear el Super Administrador |
+| `npm run db:seed` | Sincronizar permisos y roles, cargar el formato de inspección de Prebel (tipos que falten) y crear el Super Administrador |
 | `npm run db:studio` | Explorar los datos |
 | `npm run db:reset` | Reiniciar la base de datos **local** (borra todo) |
 

@@ -9,7 +9,11 @@
  *     elementos): procesos, sedes, usuarios, tipos, preguntas, elementos,
  *     inspecciones, hallazgos y planes de acción para probar el flujo completo.
  *     Por defecto NO se crean: una instalación nueva queda limpia.
- *  3. Cuenta general de Super Administrador (solo si no existe ningún
+ *  3. Formato de inspección de Prebel (SIEMPRE, idempotente): crea los tipos
+ *     de elemento del formato (prisma/formato-inspeccion.ts) que aún no existan,
+ *     con su cuestionario. Un tipo que ya exista (por código o nombre) no se
+ *     toca: sus preguntas se administran desde Configuración.
+ *  4. Cuenta general de Super Administrador (solo si no existe ningún
  *     administrador): correo SEED_ADMIN_EMAIL y clave SEED_DEFAULT_PASSWORD,
  *     que se debe cambiar en el primer ingreso.
  *
@@ -23,7 +27,10 @@ import { PrismaClient, type InspectionFrequency, type Priority, type ResponseTyp
 import { ALL_PERMISSIONS, PERMISSIONS, ROLE_PERMISSION_GRANTS, SYSTEM_ROLES } from "../src/lib/permissions";
 import { scheduleFields } from "../src/lib/scheduling";
 import { expiryLabelFromQuestion } from "../src/lib/expiry";
+import { questionRowToForm } from "../src/lib/import-questions";
+import { questionSchema } from "../src/lib/validation/config";
 import { ensureRowLevelSecurity } from "./rls";
+import { INSPECTION_FORMAT } from "./formato-inspeccion";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -752,6 +759,63 @@ async function seedDemo() {
   for (const u of userDefs) console.log(`   - ${u.email.padEnd(32)} ${u.roles.join(", ")}`);
 }
 
+// ---------------------------------------------------------------------------
+// 3. Formato de inspección de Prebel
+// ---------------------------------------------------------------------------
+
+async function seedInspectionFormat() {
+  const existing = await db.elementType.findMany({ select: { code: true, name: true } });
+  const taken = (code: string, name: string) =>
+    existing.some((t) => t.code.toUpperCase() === code || t.name.localeCompare(name, "es", { sensitivity: "base" }) === 0);
+  const created: string[] = [];
+  for (const t of INSPECTION_FORMAT) {
+    if (taken(t.code, t.name)) continue;
+    // Se valida todo antes de escribir: un error en el formato no deja tipos a medias.
+    const questions = t.questions.map((row, i) => {
+      const { form, errors } = questionRowToForm(row);
+      const parsed = questionSchema.safeParse({ ...form, elementTypeId: t.code });
+      if (errors.length || !parsed.success) {
+        const issues = [...errors, ...(parsed.success ? [] : parsed.error.issues.map((x) => x.message))];
+        throw new Error(`Formato ${t.code}, pregunta ${i + 1} «${row.text}»: ${issues.join("; ")}`);
+      }
+      const { options, complianceRule, text, helpText, responseType, required, active, generatesFinding, defaultPriority, tracksExpiry } =
+        parsed.data;
+      return {
+        text,
+        helpText,
+        responseType,
+        required,
+        active,
+        generatesFinding,
+        defaultPriority,
+        tracksExpiry,
+        options: options ?? undefined,
+        complianceRule: complianceRule ?? undefined,
+        order: i + 1,
+      };
+    });
+    await db.$transaction(async (tx) => {
+      const type = await tx.elementType.create({ data: { code: t.code, name: t.name, codePrefix: t.code, defaultFrequency: "MONTHLY" } });
+      await tx.inspectionTemplate.create({
+        data: {
+          elementTypeId: type.id,
+          name: `Inspección de ${t.name.toLowerCase()}`,
+          version: 1,
+          status: "PUBLISHED",
+          publishedAt: new Date(),
+          questions: { create: questions },
+        },
+      });
+    });
+    created.push(`${t.name} (${questions.length})`);
+  }
+  console.log(created.length ? `✔ Formato de inspección: ${created.join(", ")}` : "• Formato de inspección: los tipos ya existen");
+}
+
+// ---------------------------------------------------------------------------
+// 4. Super Administrador
+// ---------------------------------------------------------------------------
+
 async function ensureAdminExists() {
   const adminRole = await db.role.findUniqueOrThrow({ where: { code: "ADMIN" } });
   const admins = await db.user.count({ where: { roles: { some: { roleId: adminRole.id } } } });
@@ -773,6 +837,7 @@ async function main() {
   await ensureRowLevelSecurity(db);
   await seedCatalog();
   await seedDemo();
+  await seedInspectionFormat();
   await ensureAdminExists();
 }
 
