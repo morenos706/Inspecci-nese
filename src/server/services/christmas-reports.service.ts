@@ -38,17 +38,17 @@ export async function buildChristmasPdf(query: { from?: string; to?: string; sit
   pdf.heading("Informe Plan Navidad · vigilancia de globos", `Del ${dmy(d.period.from)} al ${dmy(d.period.to)} · ${siteName ?? "Todas las sedes"}`);
   pdf.text(`Nivel de riesgo: ${summary.risk.label}`, { size: 12, bold: true, gap: 1 });
   pdf.text(summary.risk.reason, { size: 9, gap: 8 });
-  pdf.text("Resumen ejecutivo", { size: 11, bold: true });
+  pdf.section("Resumen ejecutivo");
   for (const p of summary.paragraphs) pdf.text(p, { size: 9.5, gap: 5 });
   pdf.keyValues(summary.highlights, 4);
-  pdf.text("Alertas", { size: 11, bold: true });
+  pdf.section("Alertas");
   for (const a of summary.alerts) pdf.text(`${ALERT_PREFIX[a.level]} ${a.text}`, { size: 9, gap: 2 });
   pdf.spacer(6);
-  pdf.text("Recomendaciones", { size: 11, bold: true });
+  pdf.section("Recomendaciones");
   summary.recommendations.forEach((r, i) => pdf.text(`${i + 1}. ${r}`, { size: 9, gap: 2 }));
   pdf.spacer(6);
 
-  pdf.text("Consolidado", { size: 11, bold: true });
+  pdf.section("Consolidado");
   pdf.keyValues([
     ["Avistamientos", String(k.sightings)],
     ["Globos avistados", String(k.balloons)],
@@ -124,7 +124,7 @@ export async function buildChristmasPdf(query: { from?: string; to?: string; sit
       if (img) images.push(img);
     }
     if (images.length) {
-      pdf.text("Registro fotográfico (últimas capturas)", { size: 11, bold: true });
+      pdf.section("Registro fotográfico (últimas capturas)");
       pdf.images(images, 120);
     }
   }
@@ -188,7 +188,7 @@ export async function buildHandoverPdf(id: string, user: CurrentUser) {
     return bytes ? pdf.embedImage(bytes, "image/png") : null;
   };
   const validity = { VALID: "Vigente", ALTERED: "Alterada", LEGACY: "Migrada" }[h.validity];
-  pdf.text("Firmas", { size: 11, bold: true });
+  pdf.section("Firmas");
   pdf.signedBlocks([
     { label: "Entrega", image: await stroke(h.deliverStrokeKey), lines: [h.deliverName, formatDateTime(h.signedAt)] },
     { label: "Recibe", image: await stroke(h.receiverStrokeKey), lines: [h.receiverName, formatDateTime(h.signedAt)] },

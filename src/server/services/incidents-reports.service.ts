@@ -41,7 +41,7 @@ export async function buildIncidentPdf(id: string, user: CurrentUser) {
     1,
   );
 
-  pdf.text("Firmas", { size: 11, bold: true });
+  pdf.section("Firmas");
   const blocks = [];
   for (const s of n.signState) {
     const latest = s.latest;

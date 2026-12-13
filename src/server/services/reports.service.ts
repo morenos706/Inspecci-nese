@@ -34,7 +34,7 @@ export type ReportKind = (typeof REPORT_KINDS)[number];
 export async function reportMeta(user: CurrentUser) {
   const setting = await db.systemSetting.findUnique({ where: { key: "organization.name" }, select: { value: true } });
   return {
-    organization: typeof setting?.value === "string" ? setting.value : "Prebel · Brigada de Emergencias",
+    organization: typeof setting?.value === "string" ? setting.value : "Prebel · Gestión de Amenazas SST",
     generatedBy: user.name,
     generatedAt: formatDateTime(new Date()),
   };
@@ -272,9 +272,10 @@ async function actionPlansReport(f: IndicatorFilters, user: CurrentUser): Promis
     summary: [
       ["Planes", String(rows.length)],
       ["Vencidos", String(overdue.length)],
-      ...(["PENDING", "IN_PROGRESS", "SOLVED", "VERIFIED", "CLOSED"] as const).map(
-        (s): [string, string] => [WORKFLOW_STATUS_LABELS[s], String(rows.filter((r) => r.status === s).length)],
-      ),
+      ...(["PENDING", "IN_PROGRESS", "SOLVED", "VERIFIED", "CLOSED"] as const).map((s): [string, string] => [
+        WORKFLOW_STATUS_LABELS[s],
+        String(rows.filter((r) => r.status === s).length),
+      ]),
     ],
     sections: [
       {
@@ -491,12 +492,14 @@ export async function buildInspectionPdf(inspectionId: string, user: CurrentUser
   const meta = await reportMeta(user);
   const pdf = await PdfBuilder.create({ ...meta, title: `Inspección ${formatNumber(insp.number)}` });
 
-  pdf.heading(
-    `Informe de inspección ${formatNumber(insp.number)}`,
-    `${insp.element.code} · ${insp.element.elementType.name} · ${insp.element.name}`,
-  );
+  pdf.heading(`Informe de inspección ${formatNumber(insp.number)}`, `${insp.element.code} · ${insp.element.elementType.name} · ${insp.element.name}`);
   pdf.keyValues([
-    ["Resultado", insp.result ? `${INSPECTION_RESULT_LABELS[insp.result]}${insp.compliancePct !== null ? ` · ${Number(insp.compliancePct).toFixed(0)}%` : ""}` : INSPECTION_STATUS_LABELS[insp.status]],
+    [
+      "Resultado",
+      insp.result
+        ? `${INSPECTION_RESULT_LABELS[insp.result]}${insp.compliancePct !== null ? ` · ${Number(insp.compliancePct).toFixed(0)}%` : ""}`
+        : INSPECTION_STATUS_LABELS[insp.status],
+    ],
     ["Fecha", formatDateTime(insp.completedAt ?? insp.startedAt)],
     ["Brigadista", insp.inspector.name],
     ["Sede / zona", `${insp.site.name}${insp.element.zone ? ` · ${insp.element.zone.name}` : ""}`],
@@ -528,7 +531,7 @@ export async function buildInspectionPdf(inspectionId: string, user: CurrentUser
   });
 
   if (insp.notes) {
-    pdf.text("Observaciones generales", { size: 11, bold: true });
+    pdf.section("Observaciones generales");
     pdf.text(insp.notes, { size: 9, gap: 10 });
   }
 
@@ -564,7 +567,7 @@ export async function buildInspectionPdf(inspectionId: string, user: CurrentUser
     if (img) photos.push(img);
   }
   if (photos.length) {
-    pdf.text("Registro fotográfico", { size: 11, bold: true });
+    pdf.section("Registro fotográfico");
     pdf.images(photos, 150);
   }
 
@@ -609,7 +612,14 @@ export async function buildElementHistoryReport(elementId: string, user: Current
           where: { AND: [{ elementId, status: "COMPLETED" }, inspectionScopeWhere(user)] },
           orderBy: { completedAt: "desc" },
           take: REPORT_ROW_LIMIT,
-          select: { number: true, completedAt: true, result: true, compliancePct: true, nonCompliantCount: true, inspector: { select: { name: true } } },
+          select: {
+            number: true,
+            completedAt: true,
+            result: true,
+            compliancePct: true,
+            nonCompliantCount: true,
+            inspector: { select: { name: true } },
+          },
         })
       : [],
     canFindings
@@ -617,7 +627,15 @@ export async function buildElementHistoryReport(elementId: string, user: Current
           where: { AND: [{ elementId }, findingScopeWhere(user)] },
           orderBy: { createdAt: "desc" },
           take: REPORT_ROW_LIMIT,
-          select: { number: true, createdAt: true, description: true, priority: true, status: true, closedAt: true, responsible: { select: { name: true } } },
+          select: {
+            number: true,
+            createdAt: true,
+            description: true,
+            priority: true,
+            status: true,
+            closedAt: true,
+            responsible: { select: { name: true } },
+          },
         })
       : [],
   ]);
@@ -635,7 +653,9 @@ export async function buildElementHistoryReport(elementId: string, user: Current
       ["Frecuencia", element.frequency === "CUSTOM" ? `Cada ${element.frequencyDays} días` : FREQUENCY_LABELS[element.frequency]],
       ["Última / próxima inspección", `${formatDate(element.lastInspectionAt)} / ${formatDate(element.nextInspectionAt)}`],
       ["Estado", ELEMENT_STATUS_LABELS[element.status]],
-      ...(exp !== "NONE" ? [[element.expiryLabel ?? "Vencimiento", `${formatDate(element.expiresAt)} (${EXPIRY_STATUS_LABELS[exp]})`] as [string, string]] : []),
+      ...(exp !== "NONE"
+        ? [[element.expiryLabel ?? "Vencimiento", `${formatDate(element.expiresAt)} (${EXPIRY_STATUS_LABELS[exp]})`] as [string, string]]
+        : []),
     ],
     sections: [
       {

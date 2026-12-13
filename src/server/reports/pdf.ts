@@ -1,26 +1,42 @@
 import "server-only";
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import type { Cell, ReportSection, TableReport } from "@/server/reports/types";
+import { PREBEL_LOGO_RATIO, PREBEL_LOGO_WHITE_PNG_BASE64 } from "@/server/reports/brand-assets";
 
-const INK = rgb(0.06, 0.09, 0.16);
-const MUTED = rgb(0.39, 0.45, 0.55);
-const BRAND = rgb(0.251, 0.388, 0.49); // Azul Prebel #40637D
-const RULE = rgb(0.89, 0.91, 0.94);
-const HEADER_BG = rgb(0.95, 0.96, 0.98);
-const ZEBRA = rgb(0.985, 0.988, 0.992);
+const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+
+// Línea gráfica Prebel (manual de marca, igual que SIGBE)
+const INK = hex("#1f2a33");
+const MUTED = hex("#5f6b76");
+const BRAND = hex("#40637d"); // Azul Prebel
+const GRAY = hex("#55606b"); // Gris Prebel: encabezado de tablas
+const LIGHT = hex("#f1eeea"); // fondo de etiquetas
+const BORDER = hex("#d6d2c4");
+const ZEBRA = hex("#f6f4f1");
+const WHITE = rgb(1, 1, 1);
+/** Barra de colores secundarios (1, 4, 2, 3, 5). */
+const BRAND_BAR = ["#5e8ab4", "#6fa287", "#8dc8e8", "#5c7f71", "#ff8674"].map(hex);
+
+const SYSTEM_NAME = "SISTEMA DE GESTIÓN DE AMENAZAS - SST";
+const FOOTER_NOTE = "Documento con datos personales protegidos (Ley 1581 de 2012). Uso exclusivo de la organización.";
 
 const MARGIN = 36;
+const BAND_FIRST = 72; // encabezado de la primera página
+const BAND_NEXT = 26; // encabezado de las páginas siguientes
+const BAR = 4;
 
 /**
  * Documento PDF con utilidades de maquetación: texto con ajuste de línea,
  * tablas con salto de página y encabezado repetido, imágenes y pie con
- * numeración. Usa las fuentes estándar (Helvetica, codificación WinAnsi):
+ * numeración, con la línea gráfica de Prebel (banda azul con logo, barra de
+ * colores, tablas en gris Prebel). Tamaño carta. Usa las fuentes estándar (Helvetica, codificación WinAnsi):
  * cubre el español; los caracteres no representables se sustituyen.
  */
 export class PdfBuilder {
   private doc!: PDFDocument;
   private font!: PDFFont;
   private bold!: PDFFont;
+  private logo: PDFImage | null = null;
   page!: PDFPage;
   y = 0;
   private readonly size: [number, number];
@@ -30,7 +46,7 @@ export class PdfBuilder {
     private readonly meta: { organization: string; title: string; generatedBy: string; generatedAt: string },
     landscape = false,
   ) {
-    this.size = landscape ? [842, 595] : [595, 842];
+    this.size = landscape ? [792, 612] : [612, 792];
   }
 
   static async create(meta: PdfBuilder["meta"], landscape = false) {
@@ -40,6 +56,7 @@ export class PdfBuilder {
     b.doc.setCreator("Sistema de Gestión de Amenazas - SST · Prebel");
     b.font = await b.doc.embedFont(StandardFonts.Helvetica);
     b.bold = await b.doc.embedFont(StandardFonts.HelveticaBold);
+    b.logo = await b.doc.embedPng(Buffer.from(PREBEL_LOGO_WHITE_PNG_BASE64, "base64")).catch(() => null);
     b.addPage();
     return b;
   }
@@ -74,22 +91,36 @@ export class PdfBuilder {
   }
 
   private addPage() {
+    const first = !this.page;
     this.page = this.doc.addPage(this.size);
     const [w, h] = this.size;
-    this.page.drawRectangle({ x: 0, y: h - 6, width: w, height: 6, color: BRAND });
-    this.page.drawText(this.safe(this.meta.organization.toUpperCase()), { x: MARGIN, y: h - 26, size: 8, font: this.bold, color: BRAND });
-    this.page.drawText(this.safe(this.meta.title), {
-      x: w - MARGIN - this.font.widthOfTextAtSize(this.safe(this.meta.title), 8),
-      y: h - 26,
-      size: 8,
-      font: this.font,
-      color: MUTED,
-    });
-    this.y = h - 44;
+    const band = first ? BAND_FIRST : BAND_NEXT;
+    this.page.drawRectangle({ x: 0, y: h - band, width: w, height: band, color: BRAND });
+    BRAND_BAR.forEach((color, i) => this.page.drawRectangle({ x: (w / 5) * i, y: h - band - BAR, width: w / 5 + 0.5, height: BAR, color }));
+    const right = (text: string, y: number, size: number, font = this.font) =>
+      this.page.drawText(this.safe(text), { x: w - MARGIN - font.widthOfTextAtSize(this.safe(text), size), y, size, font, color: WHITE });
+    if (first) {
+      let x = MARGIN;
+      if (this.logo) {
+        const lh = 26;
+        this.page.drawImage(this.logo, { x, y: h - band / 2 - lh / 2, width: lh * PREBEL_LOGO_RATIO, height: lh });
+        x += lh * PREBEL_LOGO_RATIO + 18;
+        this.page.drawLine({ start: { x: x - 9, y: h - 18 }, end: { x: x - 9, y: h - band + 18 }, thickness: 0.6, color: WHITE, opacity: 0.5 });
+      }
+      this.page.drawText(this.safe(this.meta.organization), { x, y: h - 32, size: 12, font: this.bold, color: WHITE });
+      this.page.drawText(this.safe(SYSTEM_NAME), { x, y: h - 46, size: 7, font: this.font, color: WHITE, opacity: 0.85 });
+      right(this.meta.title, h - 30, 8, this.bold);
+      right(`Generado: ${this.meta.generatedAt}`, h - 42, 7);
+      this.y = h - band - BAR - 16;
+    } else {
+      this.page.drawText(this.safe(this.meta.organization.toUpperCase()), { x: MARGIN, y: h - 16, size: 7.5, font: this.bold, color: WHITE });
+      right(this.meta.title, h - 16, 7.5);
+      this.y = h - band - BAR - 14;
+    }
   }
 
   ensure(height: number) {
-    if (this.y - height < MARGIN + 20) this.addPage();
+    if (this.y - height < MARGIN + 24) this.addPage();
   }
 
   wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
@@ -131,28 +162,47 @@ export class PdfBuilder {
   }
 
   heading(title: string, subtitle?: string) {
-    this.text(title, { size: 16, bold: true, gap: 2 });
+    this.text(title, { size: 15, bold: true, color: BRAND, gap: 2 });
     if (subtitle) this.text(subtitle, { size: 9, color: MUTED, gap: 8 });
+    else this.y -= 4;
   }
 
-  /** Pares etiqueta/valor en columnas. */
+  /** Título de sección: banda azul Prebel con texto blanco en mayúsculas. */
+  section(title: string) {
+    const h = 17;
+    this.ensure(h + 40);
+    this.y -= 4;
+    this.page.drawRectangle({ x: MARGIN, y: this.y - h, width: this.width, height: h, color: BRAND });
+    this.page.drawText(this.safe(title.toUpperCase()), { x: MARGIN + 6, y: this.y - h + 5.5, size: 8.5, font: this.bold, color: WHITE });
+    this.y -= h + 8;
+  }
+
+  /** Pares etiqueta/valor en una cuadrícula con bordes (etiqueta en gris claro). */
   keyValues(pairs: [string, string][], columns = 3) {
     const colW = this.width / columns;
+    const labelW = colW * 0.4;
+    const valueW = colW - labelW;
+    const pad = 4;
     for (let i = 0; i < pairs.length; i += columns) {
       const chunk = pairs.slice(i, i + columns);
-      const heights = chunk.map(([, v]) => this.wrap(v, this.bold, 10, colW - 10).length);
-      const h = 12 + Math.max(...heights) * 13;
-      this.ensure(h + 4);
-      chunk.forEach(([label, value], c) => {
-        const x = MARGIN + c * colW;
-        this.page.drawText(this.safe(label), { x, y: this.y - 8, size: 7.5, font: this.font, color: MUTED });
-        this.wrap(value, this.bold, 10, colW - 10).forEach((line, li) =>
-          this.page.drawText(line, { x, y: this.y - 21 - li * 13, size: 10, font: this.bold, color: INK }),
+      const cells = chunk.map(([label, value]) => ({
+        label: this.wrap(label, this.bold, 7, labelW - pad * 2),
+        value: this.wrap(value || "—", this.font, 8.5, valueW - pad * 2),
+      }));
+      const h = Math.max(16, ...cells.map((c) => Math.max(c.label.length * 9, c.value.length * 10.5) + pad * 2));
+      this.ensure(h);
+      cells.forEach((c, k) => {
+        const x = MARGIN + k * colW;
+        this.page.drawRectangle({ x, y: this.y - h, width: labelW, height: h, color: LIGHT });
+        this.page.drawRectangle({ x, y: this.y - h, width: colW, height: h, borderColor: BORDER, borderWidth: 0.5 });
+        c.label.forEach((line, li) => this.page.drawText(line, { x: x + pad, y: this.y - pad - 7 - li * 9, size: 7, font: this.bold, color: GRAY }));
+        c.value.forEach((line, li) =>
+          this.page.drawText(line, { x: x + labelW + pad, y: this.y - pad - 8.5 - li * 10.5, size: 8.5, font: this.font, color: INK }),
         );
       });
-      this.y -= h + 6;
+      this.y -= h;
     }
-    this.y -= 4;
+    this.y -= 10;
   }
 
   /**
@@ -163,7 +213,12 @@ export class PdfBuilder {
   private columnWidths(section: ReportSection, size: number, pad: number): number[] {
     const cap = 90;
     const longest = (text: string, font: PDFFont) =>
-      Math.max(0, ...this.safe(text).split(/\s+/).map((w) => font.widthOfTextAtSize(w, size)));
+      Math.max(
+        0,
+        ...this.safe(text)
+          .split(/\s+/)
+          .map((w) => font.widthOfTextAtSize(w, size)),
+      );
     const mins = section.columns.map((c, i) => {
       let m = longest(c.header, this.bold);
       for (const row of section.rows.slice(0, 500)) m = Math.max(m, longest(formatCell(row[i] ?? null), this.font));
@@ -195,16 +250,18 @@ export class PdfBuilder {
       const lines = section.columns.map((c, i) => this.wrap(c.header, this.bold, size, widths[i]! - pad * 2));
       const h = Math.max(...lines.map((l) => l.length)) * (size + 2) + pad * 2;
       this.ensure(h + 16);
-      this.page.drawRectangle({ x: MARGIN, y: this.y - h, width: this.width, height: h, color: HEADER_BG });
+      this.page.drawRectangle({ x: MARGIN, y: this.y - h, width: this.width, height: h, color: GRAY });
       let x = MARGIN;
       lines.forEach((ls, i) => {
-        ls.forEach((line, li) => this.page.drawText(line, { x: x + pad, y: this.y - pad - size - li * (size + 2), size, font: this.bold, color: MUTED }));
+        ls.forEach((line, li) =>
+          this.page.drawText(line, { x: x + pad, y: this.y - pad - size - li * (size + 2), size, font: this.bold, color: WHITE }),
+        );
         x += widths[i]!;
       });
       this.y -= h;
     };
 
-    if (section.heading) this.text(section.heading, { size: 11, bold: true, gap: 4 });
+    if (section.heading) this.section(section.heading);
     if (section.rows.length === 0) {
       this.text("Sin registros para los filtros seleccionados.", { size: 9, color: MUTED, gap: 10 });
       return;
@@ -213,7 +270,7 @@ export class PdfBuilder {
     section.rows.forEach((row, r) => {
       const cells = row.map((cell, i) => this.wrap(formatCell(cell), this.font, size, widths[i]! - pad * 2));
       const h = Math.max(...cells.map((c) => c.length)) * (size + 2) + pad * 2;
-      if (this.y - h < MARGIN + 20) {
+      if (this.y - h < MARGIN + 24) {
         this.addPage();
         drawHeader();
       }
@@ -228,8 +285,9 @@ export class PdfBuilder {
         x += widths[i]!;
       });
       this.y -= h;
-      this.page.drawLine({ start: { x: MARGIN, y: this.y }, end: { x: MARGIN + this.width, y: this.y }, thickness: 0.5, color: RULE });
+      this.page.drawLine({ start: { x: MARGIN, y: this.y }, end: { x: MARGIN + this.width, y: this.y }, thickness: 0.4, color: BORDER });
     });
+    this.page.drawLine({ start: { x: MARGIN, y: this.y }, end: { x: MARGIN + this.width, y: this.y }, thickness: 1, color: BRAND });
     this.y -= 14;
   }
 
@@ -309,10 +367,18 @@ export class PdfBuilder {
   async save(): Promise<Uint8Array> {
     const pages = this.doc.getPages();
     pages.forEach((p, i) => {
-      const footer = this.safe(`Generado el ${this.meta.generatedAt} por ${this.meta.generatedBy}`);
-      p.drawText(footer, { x: MARGIN, y: 18, size: 7, font: this.font, color: MUTED });
+      p.drawLine({ start: { x: MARGIN, y: 34 }, end: { x: this.size[0] - MARGIN, y: 34 }, thickness: 0.5, color: BORDER });
+      const by = this.safe(`Generado el ${this.meta.generatedAt} por ${this.meta.generatedBy}`);
+      p.drawText(this.wrap(by, this.font, 6.5, this.width - 80)[0] ?? "", { x: MARGIN, y: 24, size: 6.5, font: this.font, color: MUTED });
+      p.drawText(this.wrap(FOOTER_NOTE, this.font, 6.5, this.width - 80)[0] ?? "", { x: MARGIN, y: 15, size: 6.5, font: this.font, color: MUTED });
       const num = `Página ${i + 1} de ${pages.length}`;
-      p.drawText(this.safe(num), { x: this.size[0] - MARGIN - this.font.widthOfTextAtSize(this.safe(num), 7), y: 18, size: 7, font: this.font, color: MUTED });
+      p.drawText(this.safe(num), {
+        x: this.size[0] - MARGIN - this.bold.widthOfTextAtSize(this.safe(num), 7),
+        y: 20,
+        size: 7,
+        font: this.bold,
+        color: BRAND,
+      });
     });
     return this.doc.save();
   }

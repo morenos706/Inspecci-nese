@@ -173,7 +173,11 @@ export async function inviteMembers(drillId: string, roles: BrigadeRole[], ctx: 
     select: { personId: true },
     distinct: ["personId"],
   });
-  return addParticipants(drillId, members.map((m) => m.personId), ctx);
+  return addParticipants(
+    drillId,
+    members.map((m) => m.personId),
+    ctx,
+  );
 }
 
 export async function updateParticipant(
@@ -186,7 +190,11 @@ export async function updateParticipant(
   const data = { role: input.role, attended: input.attended, performance: input.performance, notes: input.notes };
   await db.$transaction(async (tx) => {
     await tx.drillParticipant.update({ where: { id: p.id }, data });
-    await audit(auditCtx(ctx), { action: "drill.attendance", entityType: "Drill", entityId: p.drillId, after: { personId: p.personId, ...data } }, tx);
+    await audit(
+      auditCtx(ctx),
+      { action: "drill.attendance", entityType: "Drill", entityId: p.drillId, after: { personId: p.personId, ...data } },
+      tx,
+    );
   });
 }
 
@@ -287,7 +295,7 @@ export async function buildDrillPdf(drillId: string, user: CurrentUser) {
   const attended = d.participants.filter((p) => p.attended).length;
 
   pdf.heading("Informe de simulacro / actividad de emergencia", `${d.name} · ${formatDate(d.date)}${d.site ? ` · ${d.site.name}` : ""}`);
-  pdf.text("Planeación", { size: 11, bold: true });
+  pdf.section("Planeación");
   pdf.keyValues([
     ["Actividad", d.name],
     ["Tipo", d.activityType],
@@ -301,7 +309,7 @@ export async function buildDrillPdf(drillId: string, user: CurrentUser) {
   ]);
   if (d.objective) pdf.keyValues([["Objetivo", d.objective]], 1);
 
-  pdf.text("Indicadores", { size: 11, bold: true });
+  pdf.section("Indicadores");
   pdf.keyValues([
     ["Convocados", String(d.participants.length)],
     ["Asistentes", String(attended)],
@@ -320,7 +328,7 @@ export async function buildDrillPdf(drillId: string, user: CurrentUser) {
     ] as [string, string | null][]
   ).filter((r): r is [string, string] => Boolean(r[1]));
   if (results.length) {
-    pdf.text("Resultados", { size: 11, bold: true });
+    pdf.section("Resultados");
     pdf.keyValues(results, 1);
   }
 
@@ -353,7 +361,7 @@ export async function buildDrillPdf(drillId: string, user: CurrentUser) {
     if (img) photos.push(img);
   }
   if (photos.length) {
-    pdf.text("Registro fotográfico", { size: 11, bold: true });
+    pdf.section("Registro fotográfico");
     pdf.images(photos, 150);
   }
 
